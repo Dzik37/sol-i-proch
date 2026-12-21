@@ -29,7 +29,7 @@ const KARTY = {
   beczkap: { n: 'Beczka prochu', k: 4, typ: 'atak', r: 'proch', q: 2, z: ['bateria', 5], w: { d: 15, og: 4, all: 1 }, p: { d: 20, og: 6, all: 1 }, i: 'beczka' },
   okuta: { n: 'Okuta tarcza', k: 4, typ: 'obrona', r: 'zelazo', q: 1, z: ['twierdza', 5], w: { b: 20, kl: 3 }, p: { b: 26, kl: 4 }, i: 'pawez' },
   wrozba: { n: 'Przepowiednia', k: 4, typ: 'sztuczka', r: 'klatwa', q: 2, z: ['wrozka', 5], w: { dr: 3, st: 2, all: 1 }, p: { dr: 3, st: 3, all: 1 }, i: 'oko' },
-  burzaos: { n: 'Burza ostrzy', k: 5, typ: 'atak', r: 'ostrze', q: 2, z: ['kuznia', 5], w: { d: 8, n: 4, rs: 1 }, p: { d: 10, n: 4, rs: 1 }, war: { co: { kw: 3, all: 1 } }, i: 'wachlarz' },
+  burzaos: { n: 'Burza ostrzy', k: 5, typ: 'atak', r: 'ostrze', q: 2, z: ['kuznia', 5], w: { d: 8, n: 4, rs: 1 }, p: { d: 10, n: 4, rs: 1 }, war: { co: { kwc: 1 } }, i: 'wachlarz' },
   abordazysci: { n: 'Abordażyści', k: 5, typ: 'zaloga', r: 'zaloga', q: 2, z: ['koszary', 4], w: { zal: { d: 8, b: 4 } }, p: { zal: { d: 11, b: 6 } }, te: { d: 15 }, i: 'majtek' },
   zlotaskr: { n: 'Złota skrzynia', k: 5, typ: 'sztuczka', r: 'skarb', q: 2, z: ['skarbiec', 5], w: { b: 18, dr: 2, zl: 8 }, p: { b: 24, dr: 2, zl: 12 }, i: 'skarb' },
   wielkiwir: { n: 'Wielki wir', k: 5, typ: 'atak', r: 'morze', q: 2, z: ['stocznia', 4], w: { d: 18, wy: 2, all: 1 }, p: { d: 24, wy: 2, all: 1 }, i: 'wir' },

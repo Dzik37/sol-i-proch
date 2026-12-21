@@ -644,7 +644,7 @@ function Walka(s, wr, op = {}) {
     const K = KARTY[c.k], R = rozpisz(c, kl), o = R.w, e = w.w[i]; for (const q of w.warunki(c)) dodaj(o, Array.isArray(R.war[q]) ? R.war[q][1] : R.war[q]);
     if (o.rk2) o.d += o.rk2[1] * w.reka.filter(x => x !== c && KARTY[x.k].r === o.rk2[0]).length; if (o.kb) o.d += o.kb * w.zagrane; if (o.zs) o.d += w.zl / o.zs | 0; if (o.tar) o.d = w.g.b + o.tar - 1 + (o.b ? o.b + s.garda : 0); if (o.pax) o.d = w.g.pa + (o.pa || 0); if (o.bx) o.d = e.og * o.bx; if (o.kwx) o.d = e.kw * o.kwx; if (o.rk) o.d = o.rk * Math.max(1, w.reka.length - 1); if (o.zx) o.d = o.zx * w.zal.length;
     if (o.d) o.d = mod(c, o.d, e); if (o.px && e.hp * 2 <= e.max) o.d *= 2; if (o.rz) o.rz = o.rz.map(v => mod(c, v, e)); if (K.k === 'X') o.n = w.koszt(c); if (o.nk) o.n = w.zagrane + 1;
-    if (o.b) o.b += s.garda + L('garda') + (moda.includes(K.r) ? PASAT.b : 0); if (o.bo) o.b += e.og; if (o.og) o.og += L('ogP'); if (o.kw) o.kw += L('kwP'); return o; };
+    if (o.b) o.b += s.garda + L('garda') + (moda.includes(K.r) ? PASAT.b : 0); if (o.bo) o.b += e.og; if (o.og) o.og += L('ogP'); if (o.kw) o.kw += L('kwP'); if (o.ogc) o.ogc += L('ogP'); if (o.kwc) o.kwc += L('kwP'); return o; };
   const dzialaj = (od = 0) => { for (let j = od; j < w.zal.length && zywe().length && !w.koniec; j++) { const { k, te, ...z } = w.zal[j]; zd({ t: 'zaloga', j, k }); efekt(z, { zal: k }); } };
   const zejdz = j => { const z = w.zal.splice(j, 1)[0]; zd({ t: 'schodzi', k: z.k, te: !!z.te }); if (z.te) efekt(z.te, { zal: z.k }); };
   const zaciag = (k, z, te) => {
@@ -659,7 +659,7 @@ function Walka(s, wr, op = {}) {
     let wys = 0;
     if (o.d || o.rz) for (let j = 0; j < (o.n || 1) && zywe().length && !w.koniec; j++) for (const i of kto()) {
       let v = o.rz ? o.rz[0] + Math.random() * (o.rz[1] - o.rz[0] + 1) | 0 : D ? D[i] : o.d; if (c) v = namierz(v, w.w[i]); wys += bij('e', v, '', i, { j, prz: o.prz, ...dod });
-      if (o.ogc) stan('e', 'og', o.ogc + L('ogP'), i); if (o.kwc) stan('e', 'kw', o.kwc + L('kwP'), i); if (c && w.w[i].kl && w.w[i].hp && j === (o.n || 1) - 1) bij('g', w.w[i].kl, 'kl'); }
+      if (o.ogc) stan('e', 'og', o.ogc + p * L('ogP'), i); if (o.kwc) stan('e', 'kw', o.kwc + p * L('kwP'), i); if (c && w.w[i].kl && w.w[i].hp && j === (o.n || 1) - 1) bij('g', w.w[i].kl, 'kl'); }
     if (w.koniec) return; if (o.ssie && wys) lecz('g', Math.ceil(wys / 2));
     if (o.zab && w.w[cel0].hp <= 0) { w.en += o.zab[0]; zd({ t: 'energia', v: o.zab[0] }); w.zl += o.zab[1]; zd({ t: 'zloto', v: o.zab[1] }); }
     if (o.kra && w.w[cel0].b) { const v = w.w[cel0].b; w.w[cel0].b = 0; zd({ t: 'kradnie', i: cel0 }); oslona('g', v); }
@@ -685,7 +685,7 @@ function Walka(s, wr, op = {}) {
       wyzwol('karta'); wyzwol('r:' + K.r); for (const h of new Set(M.gdy.map(x => x[0]).filter(h => h.startsWith('co:')))) if (w.zagrane % +h.slice(3) === 0) { zd({ t: 'klasa', v: +h.slice(3) }); wyzwol(h); }
       if (K.k > 5) wyzwol('droga'); if (!cena) wyzwol('zero'); if (war.includes('co')) wyzwol('kombo'); }
     if (o.moc) { w.moce.push({ k: c.k, h: o.moc[0], e: o.moc[1] }); zd({ t: 'moc', k: c.k }); }
-    if (o.ec) zeton(c.k, c.u, { ec: 1 }); if (o.wr && c.id > 0) w.stos.splice(Math.random() * (w.stos.length + 1) | 0, 0, c); else if (c.id > 0) (o.ex ? w.znik : w.odrz).push(c); sprzatnij(); return true;
+    if (o.ec && !c.ec) zeton(c.k, c.u, { ec: 1 }); /* echo daje jedna kopie, kopia juz nie */ if (o.wr && c.id > 0) w.stos.splice(Math.random() * (w.stos.length + 1) | 0, 0, c); else if (c.id > 0) (o.ex ? w.znik : w.odrz).push(c); sprzatnij(); return true;
   };
   w.wybierz = j => { const l = w.wybory.shift(); if (!l) return false; zeton(l[j] || l[0]); zd({ t: 'dobrane', v: 1 }); return true; };
   w.mozeUm = () => !!um && !w.um && !w.koniec && !w.wybor && w.en > 0;
