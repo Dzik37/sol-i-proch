@@ -25,7 +25,13 @@
     async wyloguj() { if (sesja) { clearTimeout(czas); await wyslij().catch(() => {}); fetch(U + '/auth/v1/logout', { method: 'POST', headers: nag() }).catch(() => {}); }
       sesja = null; CHMURA.koniec = true; [KS, KL, KT, KB].forEach(ls.del); ls.set(KU, 'wylogowany'); location.reload(); },
     zaloguj() { ls.del(KB); location.reload(); },
-    stan: () => stanTxt
+    stan: () => stanTxt,
+    id: () => sesja && sesja.user && sesja.user.id,
+    /* zapytanie do bazy z odswiezona sesja (gra ze znajomymi) */
+    async zapytaj(sciezka, opt = {}) { if (!sesja || !(await odswiez())) throw Object.assign(new Error('Zaloguj się, żeby grać z innymi'), { kod: 401 }); return api(sciezka, opt); },
+    rpc: (f, a) => CHMURA.zapytaj('/rest/v1/rpc/' + f, { method: 'POST', body: JSON.stringify(a) }),
+    /* przy zamykaniu karty: zwykle fetch moze nie zdazyc, keepalive zdazy */
+    wyslijWTle(sciezka, metoda, cialo) { if (!sesja) return; try { fetch(U + sciezka, { method: metoda, keepalive: true, headers: nag({ Prefer: 'return=minimal' }), body: JSON.stringify(cialo) }); } catch (e) {} }
   };
   if (!wlaczona) return startGry();
 

@@ -441,3 +441,20 @@ svg.i{width:1.25em;height:1.25em;flex:none;display:inline-block;vertical-align:-
 #nad .podg{position:fixed;left:4cqw;right:4cqw;top:12cqw;z-index:200}
 #nad .podg p{margin:0 0 1.4cqw;font-weight:700}
 #nad .podg>.kar{transform:none;margin:0}
+/* rywale: lista, wyzwanie, pojedynek kapitanow */
+.ryw-ja{background:var(--pan2);border-radius:3cqw;padding:2cqw 3cqw;font-weight:700;font-size:4.2cqw;display:flex;align-items:center;justify-content:center;gap:1.4cqw}
+.ryw-ja .i{width:5cqw;height:5cqw}.ryw-o{font-size:3.8cqw;margin:2.4cqw 0}
+.ryw{display:flex;flex-direction:column;gap:2cqw;max-height:58cqh;overflow:auto;margin:0 -1cqw;padding:0 1cqw}
+.ryw-g{display:flex;align-items:center;gap:2.6cqw;background:var(--pan2);border-radius:3.4cqw;padding:2cqw 2.4cqw;text-align:left}
+.ryw-g canvas{width:13cqw;height:13cqw;border-radius:50%;background:#7fc8ea;flex:none;border:.7cqw solid var(--ln)}
+.ryw-g>div{flex:1;min-width:0}.ryw-g b{display:block;font-size:4.4cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ryw-g small{display:flex;flex-wrap:wrap;align-items:center;gap:.6cqw;font-size:3.3cqw;opacity:.85}.ryw-g small .i{width:3.4cqw;height:3.4cqw}
+.ryw-g .st{font-weight:800;opacity:.6}.ryw-g.on .st{color:#2f8f4e;opacity:1}.ryw-g.on .st::before{content:"";width:2cqw;height:2cqw;border-radius:50%;background:#3cc566;box-shadow:0 0 0 .6cqw #3cc56633}
+.ryw-g .btn{flex:none;font-size:3.8cqw;padding:2cqw 3cqw}.ryw-ld{opacity:.7}
+.ryw-tw{display:block;width:30cqw;height:30cqw;margin:1cqw auto 2cqw;border-radius:50%;background:#7fc8ea;border:1cqw solid var(--ln)}
+.pvp #pw{transform:scaleX(-1)}
+.pvp-in{display:flex;justify-content:center;align-items:center;gap:1cqw;color:#fff;font-weight:800;font-size:3.6cqw;text-shadow:0 .4cqw .8cqw #000a;margin-top:1cqw}.pvp-in .i{width:4.2cqw;height:4.2cqw}.pvp-in .fk{width:5cqw;height:5cqw}
+.pvp-zr{position:absolute;right:3cqw;top:calc(44cqw + env(safe-area-inset-top,0px));display:flex;gap:1.2cqw;z-index:5}.pvp-zr button{position:relative;width:11cqw;height:11cqw;border:.8cqw solid var(--ln);border-radius:50%;background:#fff;padding:0}
+.pvp-pd{position:absolute;left:3cqw;top:calc(2cqw + env(safe-area-inset-top,0px));z-index:9;background:var(--hud);color:#fff;border:0;border-radius:3cqw;padding:1.4cqw 2.6cqw;font:700 3.4cqw var(--f)}
+.pvp-pok{position:absolute;left:50%;top:38%;width:34cqw;z-index:30;pointer-events:none}.pvp-pok .kar{position:relative;width:34cqw;margin:0}
+.opis .btn{margin-left:2cqw;padding:1cqw 2.4cqw;font-size:3.6cqw;pointer-events:auto}

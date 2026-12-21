@@ -54,12 +54,17 @@ function widok(dom) { DOM = dom; const Q = .70711, sy = POZ.siatka || { cy: .9, 
   else { SK = .64279; CK = .76604; rzX = (x, y) => (x - y) * PK; rzY = (x, y) => (x + y - S.PX) * PK * SK; zRz = (X, Y) => { const a = X / PK, c = Y / (PK * SK) + S.PX; return [(a + c) / 2, (c - a) / 2]; }; GR = [14.5, 9.5]; } }
 widok(false);
 const ustaw = t => { const k = t.kam, c = t.c; k.u = Math.max(t.uMin, Math.min(t.uMin * 4.2, k.u)); const mx = Math.max(0, GR[0] - c.width / k.u / 2), my = Math.max(0, GR[1] - c.height / k.u / 2 * .62); k.x = Math.max(-mx, Math.min(mx, k.x)); k.y = Math.max(-my, Math.min(my + 1, k.y)); };
-async function atak(i) {
-  const W = mapa(i), w = S.Bitwa(U.s, W); if (!ileA()) return; widok(false); zamknij(); U.ekran = 'bitwa'; const sp = new Set([...w.bud.map(q => q.k === 'kuznia' ? KUZ() : 'b_' + spr(q, W)), 'b_ruina', 'b_ruinab', 'b_mina', 'wojsko']);
-  b = { w, i, wyb: K.find(k => w.armia[k]), cz: [], slad: [], nap: [], strefa: 1.6, trz: 0, ost: 0, pal: null, akum: 0, gw: 0, kam: { x: 0, y: -1, u: 1 }, wl: 0 }; const tu = b;
+/* wyspa innego gracza: jego uklad z bazy, widok z gory jak przy obronie wlasnej wyspy */
+const graczW = G => ({ ...S.najazdW({ b: { twierdza: G.baza.th || 1 } }, { uk: G.baza.uk }), n: 'Wyspa: ' + G.nick, LIM: 180, i: -2, lup: { g: 0, d: 0, p: 0 } });
+const stylG = () => b && b.G ? { sty: b.G.baza.sty || {} } : U.s, hak = {};
+async function atak(i, G) {
+  const W = G ? graczW(G) : mapa(i), w = S.Bitwa(U.s, W); if (G) w.roz = { salwa: S.ileR(U.s, 'salwa'), rum: S.ileR(U.s, 'rum'), um: 1 }; if (!ileA()) return; widok(!!G); zamknij(); U.ekran = 'bitwa';
+  const sp = new Set([...w.bud.map(q => q.k === 'kuznia' ? KUZ() : 'b_' + spr(q, W)), 'b_ruina', 'b_ruinab', 'b_mina', 'wojsko']); if (G) for (const q of G.baza.uk) { const nn = q.o ? 'o_' + q.o : U.arkB(q.b, S.styl({ sty: G.baza.sty || {} }, q.b)), a = POZ.bu[nn]; if (a) sp.add(a[5] || nn); }
+  b = { w, i, G, wyb: K.find(k => w.armia[k]), cz: [], slad: [], nap: [], strefa: 1.6, trz: 0, ost: 0, pal: null, akum: 0, gw: 0, kam: { x: 0, y: G ? 0 : -1, u: 1 }, wl: 0, x0: 0, y0: -6 }; const tu = b;
   E.innerHTML = `<div class="swiat wej pole"><canvas id="pb"></canvas></div><div class="bgo"><div class="pil">${ik('zegar')} <span id="bt">3:00</span></div><div class="pil wyn"><span id="bg">${gwi(0)}</span><span id="bp">0%</span></div><button class="btn sz ml" data-a="odwrot" id="bo">Odwrót</button></div><div class="bna">${W.n}</div><button class="kmr" data-a="calosc" aria-label="Pokaż całą wyspę">${ik('oko')}</button><div class="tac" id="tac"></div>`;
-  tacka(); const P = $('.pole'), c = tu.c = $('#pb'), img = new Image(); P.style.background = POZ['morze' + W.tlo]; img.src = `img/bitwa${W.tlo}.jpg`;
-  tu.mi = () => { const d = Math.min(2, devicePixelRatio || 1), st = tu.uMin; c.width = P.offsetWidth * d; c.height = P.offsetHeight * d; tu.dpr = d; tu.uMin = c.width / 28; tu.kam.u = st ? tu.kam.u / st * tu.uMin : tu.uMin * 2.6; ustaw(tu); }; tu.mi();
+  tacka(); const P = $('.pole'), c = tu.c = $('#pb'), img = new Image(); P.style.background = G ? '#1d8fd0' : POZ['morze' + W.tlo]; img.src = G ? 'img/wyspa2.jpg' : `img/bitwa${W.tlo}.jpg`;
+  if (G && G.baza.uk) { const mury = new Set(G.baza.uk.filter(q => q.o === 'mur').map(q => q.x + ',' + q.y)); for (const q of w.bud) if (q.q && q.q.o === 'mur') { q.q.mx = mury.has(q.x + 1 + ',' + q.y); q.q.my = mury.has(q.x + ',' + (q.y + 1)); } }
+  tu.mi = () => { const d = Math.min(2, devicePixelRatio || 1), st = tu.uMin; c.width = P.offsetWidth * d; c.height = P.offsetHeight * d; tu.dpr = d; tu.uMin = c.width / (G ? 31 : 28); tu.kam.u = st ? tu.kam.u / st * tu.uMin : tu.uMin * 2.6; ustaw(tu); }; tu.mi();
   const gdzie = (X, Y) => { const r = c.getBoundingClientRect(), k = tu.kam; return [((X - r.left) * tu.dpr - c.width / 2) / k.u + k.x, ((Y - r.top) * tu.dpr - c.height * SRO) / k.u + k.y]; }, doKr = e => zRz(...gdzie(e.clientX, e.clientY)), pt = new Map; let sz = null;
   const przybliz = (X, Y, m) => { const [a, q] = gdzie(X, Y); tu.kam.u *= m; ustaw(tu); const [a2, q2] = gdzie(X, Y); tu.kam.x += a - a2; tu.kam.y += q - q2; ustaw(tu); };
   // stukniecie stawia, przytrzymanie sypie wojskiem, przesuniecie rusza kamere, dwa palce przyblizaja
@@ -88,7 +93,7 @@ function czas(dt) {
   const w = b.w; if (w.padl && w.t - w.padl < .75 && !w.koniec) dt *= .35; if (b.pal && b.wyb && !S.ROZK[b.wyb]) { b.pal.t += dt; if (b.pal.t > .13) { b.pal.t = 0; postaw(b.pal.x + (Math.random() - .5) * .7, b.pal.y + (Math.random() - .5) * .5); } }
   b.akum = Math.min(.25, b.akum + dt); while (b.akum >= .05) { b.akum -= .05; for (const u of [...w.jed, ...w.wr]) { u.ox = u.x; u.oy = u.y; } w.krok(.05); for (const e of w.zd) { if (DZ[e.t]) DZ[e.t](e); efekt(e); } w.zd = []; }
   if (!w.start) return; const z = Math.max(0, Math.ceil(w.LIM - w.t)), q = `${z / 60 | 0}:${String(z % 60).padStart(2, '0')}`, g = w.gw(), p = w.procent() + '%', t = $('#bt'), r = $('#bp'); if (t.textContent !== q) t.textContent = q; if (r.textContent !== p) r.textContent = p;
-  if (b.gw !== g) { b.gw = g; $('#bg').innerHTML = gwi(g); if (DOM) { D.porazka(); if (g === 1) tost('Twierdza padła!'); return; } D.wygrana(); const o = $('#bo'); o.textContent = 'Zakończ'; o.classList.remove('sz'); if (g === 1) tost('Twierdza padła, wyspa jest Twoja!'); } }
+  if (b.gw !== g) { b.gw = g; $('#bg').innerHTML = gwi(g); if (DOM && !b.G) { D.porazka(); if (g === 1) tost('Twierdza padła!'); return; } D.wygrana(); const o = $('#bo'); o.textContent = 'Zakończ'; o.classList.remove('sz'); if (g === 1) tost('Twierdza padła, wyspa jest Twoja!'); } }
 const los = (a, c) => a + Math.random() * (c - a);
 /* czasteczki zyja w jednostkach rzutu: X w prawo, Y w dol */
 function pyl(x, y, n, kol, r, v, zy = .6, g = 0, wys = 0) { if (b.cz.length > 280) return; const X = rzX(x, y), Y = rzY(x, y) - wys * CK; for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, q = v * los(.3, 1) * .8; b.cz.push({ x: X, y: Y, vx: Math.cos(a) * q, vy: Math.sin(a) * q * .7 - g, r: r * los(.6, 1.2) * .8, k: kol[Math.random() * kol.length | 0], t: 0, z: zy * los(.7, 1.2), g: g * 2.4 }); } }
@@ -147,6 +152,7 @@ function rysujB(c, dt, T) {
   for (const p of b.cz) { p.t += dt; const v = p.t / p.z; if (v >= 1 || v < 0) continue; const x = ox + p.x * u, y = oy + p.y * u; if (p.blysk) { g.fillStyle = `rgba(255,244,200,${.8 * (1 - v)})`; g.beginPath(); g.ellipse(x, y, p.r * u * (.4 + .7 * v), p.r * SK * u * (.4 + .7 * v), 0, 0, 7); g.fill(); continue; } if (p.fala) { g.globalAlpha = 1 - v; g.strokeStyle = p.fala; g.lineWidth = u * .1; g.beginPath(); g.ellipse(x, y, p.r * u * v, p.r * SK * u * v, 0, 0, 7); g.stroke(); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; g.globalAlpha = 1 - v * v; g.fillStyle = p.k; g.beginPath(); g.arc(x, y, p.r * u * (1 - .5 * v), 0, 7); g.fill(); } g.globalAlpha = 1; b.cz = b.cz.filter(p => p.t < p.z);
   g.textAlign = 'center'; g.lineJoin = 'round'; for (const n of b.nap) { n.t += dt; g.globalAlpha = Math.min(1, (1.2 - n.t) * 3); g.font = `800 ${Math.max(.8 * u, 15 * b.dpr)}px ${getComputedStyle(c).fontFamily}`; g.strokeStyle = '#2a1608'; g.lineWidth = u * .16; const y = oy + (n.y - n.t * .9) * u; g.strokeText(n.tx, ox + n.x * u, y); g.fillStyle = n.kol; g.fillText(n.tx, ox + n.x * u, y); } g.globalAlpha = 1; b.nap = b.nap.filter(n => n.t < 1.2); }
 function koniecB() {
+  if (b.G) { const w = b.w, G = b.G; b = null; widok(false); for (const k in w.padli) U.s.woj[k] = Math.max(0, (U.s.woj[k] || 0) - w.padli[k]); zapisz(); w.gw() ? D.wygrana() : D.porazka(); return hak.koniecG(G, w.procent(), w.gw(), w.padli); }
   if (DOM) { const w = b.w, n = b.naj; b = null; widok(false); const g = w.gw(), pr = w.procent(); g ? D.porazka() : D.wygrana(); U.wyspa(false);
     return arkusz(`<h2>${g ? 'Twierdza padła' : 'Wyspa się obroniła!'}</h2><p>${g ? `Załoga ${n.kto} rozbiła ${pr}% wyspy. Postaw więcej dział i murów od strony, z której przypłynęli.` : `Załoga ${n.kto} rozbiła tylko ${pr}% wyspy i uciekła.`}</p><p>Budynki nie znikają, cieśle naprawiają je od razu.</p><div class="rz"><button class="btn sz" data-a="powtorka">Jeszcze raz</button><button class="btn" data-a="zamknij">Na wyspę</button></div>`, { sr: true }); }
   const o = S.poBitwie(U.s, b.w), pa = Object.entries(o.padli), zo = ileA(); b = null; zapisz(); o.win ? D.wygrana() : D.porazka();
@@ -157,7 +163,7 @@ const malyD = q => !q.o && q.w * q.h <= 4 ? .78 : 1;
 const KUZ = () => POZ.bu.kuznia_b ? 'kuznia_b' : 'kuznia_z'; // kuznia kart na wrogiej wyspie
 function domB(g, q, X, Y, u, dr) {
   const d = q.q, l = Math.max(1, d.l || 1); let n, f = l - 1;
-  if (d.o === 'mur') { n = 'o_mur'; f = (l - 1) * 3; } else if (d.o) n = 'o_' + d.o; else n = d.wrog ? KUZ() : U.arkB(d.b, S.styl(U.s, d.b));
+  if (d.o === 'mur') { n = 'o_mur'; f = (l - 1) * 3; } else if (d.o) n = 'o_' + d.o; else n = d.wrog ? KUZ() : U.arkB(d.b, S.styl(stylG(), d.b));
   const a = POZ.bu[n]; if (!a) return; const im = pliki[a[5] || n]; if (!im) return; const N = a[4], kf = a[6] !== undefined ? a[6] : Math.min(N - 1, f), fw = im.width / N, k = malyD(d), x0 = X(q.sx, q.sy) + dr, y0 = Y(q.sx, q.sy);
   const rys = fi => g.drawImage(im, fw * fi, 0, fw, im.height, x0 + a[0] * u * k, y0 + a[1] * u * k, a[2] * u * k, a[3] * u * k);
   if (d.o === 'mur') { if (d.my) rys(f + 2); rys(f); if (d.mx) rys(f + 1); return; } rys(kf); }
@@ -184,9 +190,9 @@ Object.assign(U.A, {
   ulepj: e => { const k = e.dataset.k; if (S.ulepszJ(U.s, k)) { zapisz(); D.buduj(); U.odswA(); tost(`${S.JEDN[k].n}: poziom ${S.poziomJ(U.s, k)}`); } }, zwolnij: e => { const k = e.dataset.k; if (s.woj[k]) { s.woj[k]--; U.s.g += S.JEDN[k].k >> 1; zapisz(); U.odswA(); } },
   archip: () => { if (!s.b.koszary) { zamknij(); return U.budynek('koszary'); } archip(); }, cel2: e => cel2(+e.dataset.i), atak: e => atak(+e.dataset.i), danina: () => { const u = S.zbierz(U.s, 'danina'); zapisz(); D.zloto(); archip(); tost(`+${u} złota daniny`); },
   wybj: e => { const k = e.dataset.k, kl = b.w.kl; if (k === 'um' && (kl === 'abd' || kl === 'pan')) { if (b.w.rozkaz('um', 12, 12)) tacka(); return; } b.wyb = k; tacka(); if (S.ROZK[k]) tost(`${k === 'um' ? S.ROZK.um.o[kl] : S.ROZK[k].o}. Wskaż miejsce`); },
-  odwrot: e => { if (!b || b.w.koniec) return; if (!b.w.start) { b = null; return archip(); } if (!b.w.gw() && !e.dataset.ok) { e.dataset.ok = 1; e.textContent = 'Na pewno?'; return; } b.w.stop(); },
+  odwrot: e => { if (!b || b.w.koniec) return; if (!b.w.start) { const G = b.G; b = null; widok(false); return G ? hak.odwolajG(G) : archip(); } if (!b.w.gw() && !e.dataset.ok) { e.dataset.ok = 1; e.textContent = 'Na pewno?'; return; } b.w.stop(); },
   bron: () => { if (s.nap) { zamknij(); obrona(); } }, samObr: () => { if (!s.nap) return; S.samaObrona(U.s); zapisz(); powtorka(U.s.napOst); }, powtorka: () => powtorka(U.s.napOst), pomin: () => { if (b && b.w && DOM) { const w = b.w; for (let i = 0; !w.koniec && i < 4000; i++) w.krok(.05); } }, zwab: () => { if (S.zwab(U.s)) { zapisz(); zamknij(); U.wyspa(false); ton(180, .7, 'sawtooth', .07, 260); napad(); } }
 });
 addEventListener('resize', () => b && b.mi());
-return { armia, archip, napad, powtorka, get b() { return b; } };
+return { armia, archip, napad, powtorka, atak, hak, ileA, zoln, get b() { return b; } };
 };
