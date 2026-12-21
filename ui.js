@@ -23,16 +23,25 @@ const butelek = n => ile(n, 'butelka', 'butelki', 'butelek');
 const fk = (k, kl = '') => { const o = OBR[k] || OBR.skarb; return `<i class="fk ${kl}" aria-hidden="true"><u style="background-image:url(img/kk_${o[0]}.jpg);background-position:${o[1] * 100 / 3}% ${o[2] * 100 / 3}%"></u></i>`; };
 const obr = k => S.KARTY[k].i || k, trof = k => S.KARTY[k].z && (S.KARTY[k].z[0] === 'tr' || S.KARTY[k].z[0] === 'wo'), zWod = k => S.KARTY[k].z && S.KARTY[k].z[0] === 'wo';
 const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const tekst = o => opisE(o);
-const krotko = o => opisE(o, 1).replace('Dobierz 1 kartę', '+1 karta');
+/* liczba nigdy nie zostaje sama w nowej linii: twarda spacja przed nia */
+const nb = x => String(x).replace(/ (?=[\d×+−–-])/g, '&nbsp;');
+const tekst = o => nb(opisE(o));
+const krotko = o => nb(opisE(o, 1).replace('Dobierz 1 kartę', '+1 karta'));
 /* warunki: spelnione swieca, reszta mowi, co by daly */
-const warH = (R, tak = []) => !R.war ? '' : Object.keys(R.war).map(q => { const W = WARUNKI[q], v = R.war[q], e = Array.isArray(v) ? v[1] : v, n = W.n.replace(' bojowy', '') + (q === 'do' ? ` ${v[0]}` : q === 'sy' ? ` ${ik(RODY[v[0]].ik)}` : ''), ok = tak.includes(q); return `<i class="gk-war ${ok ? 'ok' : ''}">${ok ? n + '!' : `<b>${n}:</b> ${krotko(e).toLowerCase()}`}</i>`; }).join('');
+const warH = (R, tak = []) => !R.war ? '' : Object.keys(R.war).map(q => { const W = WARUNKI[q], v = R.war[q], e = Array.isArray(v) ? v[1] : v, n = W.n.replace(' bojowy', '') + (q === 'do' ? `&nbsp;${v[0]}` : q === 'sy' ? ` ${ik(RODY[v[0]].ik)}` : ''), ok = tak.includes(q); return `<i class="gk-war ${ok ? 'ok' : ''}">${ok ? n + '!' : `<b>${n}:</b>&nbsp;${krotko(e).toLowerCase()}`}</i>`; }).join('');
 const wart = c => S.rozpisz(c, s.kl).w;
 const gwiazdki = u => u > 1 ? ` +${u}` : u ? ' +' : '';
 /* o: liczby z trwajacej walki; tak: spelnione warunki; kosz: koszt po znizkach */
 const karta = (c, o, a = '', kl = '', ile2 = 0, tak, kosz) => {
-  const K = S.KARTY[c.k], R = S.rozpisz(c, s.kl), d = K.dla && K.dla[0] !== s.kl && !o ? `<i class="bon ob">${S.KLASY[K.dla[0]].n}: ${krotko(K.dla[1]).toLowerCase()}</i>` : '', t = `${tekst(o || R.w)}${K.k === 'X' && !o ? '<br>za każdą butelkę' : ''}${warH(R, tak)}${R.te ? `<i class="gk-war"><b>Testament:</b> ${krotko(R.te).toLowerCase()}</i>` : ''}${d}`, dl = t.replace(/<[^>]*>/g, '').length + 7 * (t.split('<br>').length + t.split('gk-war').length - 3) + (K.n.length > 11 ? 9 : 0), moda = S.pasat().includes(K.r);
+  const K = S.KARTY[c.k], R = S.rozpisz(c, s.kl), d = K.dla && K.dla[0] !== s.kl && !o ? `<i class="bon ob"><b>${S.KLASY[K.dla[0]].n}:</b>&nbsp;${krotko(K.dla[1]).toLowerCase()}</i>` : '', t = `${tekst(o || R.w)}${K.k === 'X' && !o ? '<br>za każdą butelkę' : ''}${warH(R, tak)}${R.te ? `<i class="gk-war"><b>Testament:</b>&nbsp;${krotko(R.te).toLowerCase()}</i>` : ''}${d}`, dl = t.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').length + 7 * (t.split('<br>').length + t.split('gk-war').length - 3) + (K.n.length > 11 ? 9 : 0), moda = S.pasat().includes(K.r);
   return `<button class="kar gk r-${K.r} ${c.u ? 'u' : ''} ${trof(c.k) ? 'trof' : ''} ${c.rejs ? 'krejs' : ''} ${kl}" ${a}>${c.rejs ? '<i class="kr-t">Tylko ten rejs</i>' : ''}<em class="${kosz !== undefined && kosz < K.k ? 'tan' : ''}">${K.k === 'X' ? 'X' : kosz === undefined ? K.k : kosz}</em>${ile2 > 1 ? `<span class="ile">×${ile2}</span>` : ''}${fk(obr(c.k))}<span class="gk-r">${ik(RODY[K.r].ik)}${moda ? ik('fala') : ''}</span><span class="gk-q q${K.q}"></span><b>${K.n}${gwiazdki(c.u)}</b><small class="${dl > 60 ? 'dl2' : dl > 36 ? 'dl' : ''}">${t}</small></button>`; };
+/* tekst karty musi sie zmiescic: gdy wystaje, zmniejszamy go o stopien (dl, dl2, dl3) */
+const STOP = ['', 'dl', 'dl2', 'dl3'];
+function dopasujK(k) { const m = k.querySelector(':scope > small'); if (!m || !k.isConnected || !k.clientHeight || m.dataset.fit === m.innerHTML.length + '' + k.clientWidth) return;
+  const wystaje = () => { const r = document.createRange(); r.selectNodeContents(m); const a = r.getBoundingClientRect(), b = k.getBoundingClientRect(), c = m.getBoundingClientRect(); return a.bottom > b.bottom - 2 || m.scrollHeight > m.clientHeight + 5 || a.left < c.left - 1 || a.right > c.right + 1; };
+  const start = Math.max(0, STOP.indexOf(m.className)), proba = max => { for (let i = start; i <= max; i++) { m.className = STOP[i]; if (!wystaje()) return true; } return false; };
+  if (!proba(2)) { m.innerHTML = m.innerHTML.replace(/:<\/b>&nbsp;/g, ':</b> '); proba(3); } m.dataset.fit = m.innerHTML.length + '' + k.clientWidth; }
+let dopK = 0; new MutationObserver(() => { if (dopK) return; dopK = requestAnimationFrame(() => { dopK = 0; document.querySelectorAll('.kar.gk').forEach(dopasujK); }); }).observe(document.body, { childList: true, subtree: true });
 /* co znacza slowa na karcie: najwyzej trzy zdania */
 const slowa = (c, max = 3) => { const K = S.KARTY[c.k], R = S.rozpisz(c, s.kl), t = []; if (K.k === 'X') t.push('Wypija cały rum, także odłożony: jeden cios za każdą butelkę.'); for (const q in R.war || {}) t.push(WARUNKI[q].o + (q === 'sy' ? ` Tu: ${RODY[R.war.sy[0]].n}.` : '')); if (R.te) t.push('Testament działa, gdy ta osoba schodzi z pokładu: zastąpiona przez nową albo poświęcona.');
   const zb = [R.w, R.w.zal, R.w.moc && R.w.moc[1], ...Object.values(R.war || {}).map(v => Array.isArray(v) ? v[1] : v)].filter(Boolean); for (const k of Object.keys(EFEKTY)) if (EFEKTY[k][1] && k !== 'b' && k !== 'dr' && zb.some(o => o[k])) t.push(EFEKTY[k][1]); if (!t.length && R.w.b) t.push(EFEKTY.b[1]); if (!t.length && R.w.dr) t.push(EFEKTY.dr[1]); return t.slice(0, max); };
@@ -339,7 +348,7 @@ function kupiec() {
 }
 const noweKl = () => Object.keys(S.KARTY).filter(k => S.klasowa(k) && S.KARTY[k].z[1] === s.kl && (S.KARTY[k].z[2] === s.lvl));
 const awans = o => o.lvl ? `<div class="da" style="text-align:center"><b>Awans na poziom ${s.lvl}!</b>Punkt rozwoju czeka w zakładce Kapitan.${noweKl().length ? ` Nowa karta klasy: ${noweKl().map(k => S.KARTY[k].n).join(', ')}.` : ''}</div>` : '';
-const wyborK = k => { const tym = !s.kart && s.rejs && !trof(k[0]); return `<div class="wybk"><p>${zWod(k[0]) ? `Łup ${S.WODY[S.KARTY[k[0]].z[1]].replace('Wody', 'Wód')}: karta na stałe do kolekcji, nigdzie indziej jej nie zdobędziesz.` : trof(k[0]) ? 'Trofeum za władcę wód. Wybierz jedno, drugiego takiego nie ma:' : tym ? 'Weź kartę na ten rejs. Po powrocie przepadnie, na stałe karty są w skrzyniach:' : 'Wybierz kartę do kolekcji:'}</p><div class="ws">${k.map(x => karta({ k: x, u: tym ? 1 : S.KARTY[x].z ? 0 : 1, rejs: tym ? 1 : 0 }, null, `data-a="${s.kart ? 'bierz2' : 'bierz'}" data-k="${x}"`)).join('')}</div><button class="btn sz ml" data-a="${s.kart ? 'bierz2' : 'bierz'}" data-k="" style="margin-top:3cqw">Nie biorę żadnej</button>${!s.kart && s.rejs && s.rejs.wym > 0 && !trof(k[0]) ? ` <button class="btn sz ml" data-a="wymien" style="margin-top:3cqw">${ik('kula')} Inne karty (${s.rejs.wym})</button>` : ''}</div>`; };
+const wyborK = k => { const tym = !s.kart && s.rejs && !trof(k[0]); return `<div class="wybk"><p>${zWod(k[0]) ? `Łup ${S.WODY[S.KARTY[k[0]].z[1]].replace('Wody', 'Wód')}: karta na stałe do kolekcji, nigdzie indziej jej nie zdobędziesz.` : trof(k[0]) ? 'Trofeum za władcę wód. Wybierz jedno, drugiego takiego nie ma:' : tym ? 'Weź kartę na ten rejs. Po powrocie przepadnie, na stałe karty są w skrzyniach:' : 'Wybierz kartę do kolekcji:'}</p><div class="ws">${k.map(x => karta({ k: x, u: tym ? 1 : S.KARTY[x].z ? 0 : 1, rejs: tym ? 1 : 0 }, null, `data-a="${s.kart ? 'bierz2' : 'bierz'}" data-k="${x}" data-u="${tym ? 1 : S.KARTY[x].z ? 0 : 1}" data-rejs="${tym ? 1 : 0}"`)).join('')}</div><p class="wyb-rada">Przytrzymaj kartę, żeby przeczytać, co robi.</p><button class="btn sz ml" data-a="${s.kart ? 'bierz2' : 'bierz'}" data-k="" style="margin-top:3cqw">Nie biorę żadnej</button>${!s.kart && s.rejs && s.rejs.wym > 0 && !trof(k[0]) ? ` <button class="btn sz ml" data-a="wymien" style="margin-top:3cqw">${ik('kula')} Inne karty (${s.rejs.wym})</button>` : ''}</div>`; };
 
 /* ---------- walka ---------- */
 let sel = -1, cia = null, wez = null, pok = new Set();
@@ -498,6 +507,15 @@ const pusc = e => { clearTimeout(trzym); podgZ(); if (!cia) return; const c = ci
 E.addEventListener('pointerup', pusc); E.addEventListener('pointercancel', pusc);
 E.addEventListener('click', e => { const k = e.target.closest('.reka .kar'); if (k && e.detail === 0) { const i = +k.dataset.i; sel === i ? zagraj(i) : wybierz(i); } }); // klawiatura: Enter dwa razy
 
+/* wybor karty (rejs, lupy): przytrzymanie pokazuje pelny opis, a puszczenie go chowa i niczego nie wybiera */
+let wybT = null, wybP = null, wybBlok = 0;
+const opisKarty = c => { const K = S.KARTY[c.k], R = S.rozpisz(c, s.kl), l = slowa(c, 6); return `${karta(c, null, 'disabled')}<div><b>${K.n}${gwiazdki(c.u)}</b><small>${{ atak: 'Atak', obrona: 'Obrona', sztuczka: 'Sztuczka', zaloga: 'Załoga', moc: 'Moc' }[K.typ] || K.typ}, ${RODY[K.r].n.toLowerCase()}, ${K.k} ${ik('rum')}${c.rejs ? ', tylko ten rejs' : ''}</small><p>${tekst(R.w)}</p>${l.length ? `<ul>${l.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}</div>`; };
+const wybZ = () => { clearTimeout(wybT); wybT = null; N.querySelectorAll('.podg').forEach(x => x.remove()); };
+N.addEventListener('pointerdown', e => { const k = e.target.closest('.ws .kar[data-k]'); if (!k || !k.dataset.k) return; wybZ(); wybP = { x: e.clientX, y: e.clientY }; wybT = setTimeout(() => { wybT = null; const P = document.createElement('div'); P.className = 'podg'; P.innerHTML = opisKarty({ k: k.dataset.k, u: +k.dataset.u || 0, rejs: +k.dataset.rejs || 0 }); N.append(P); wybBlok = 1; try { navigator.vibrate && navigator.vibrate(12); } catch (x) {} }, 380); });
+N.addEventListener('pointermove', e => { if (wybT && wybP && Math.hypot(e.clientX - wybP.x, e.clientY - wybP.y) > 10) wybZ(); });
+['pointerup', 'pointercancel'].forEach(t => N.addEventListener(t, () => { wybZ(); wybP = null; }));
+N.addEventListener('click', e => { if (wybBlok) { wybBlok = 0; if (e.target.closest('.ws .kar')) { e.stopPropagation(); e.preventDefault(); } } }, true);
+N.addEventListener('contextmenu', e => { if (e.target.closest('.ws .kar')) e.preventDefault(); });
 /* ---------- talia: ukladanie, kolekcja, kuznia kart ---------- */
 const fT = { w: 'talia', r: '', co: 'moje' }; // w: widok, r: rod, co: moje | wszystkie
 const sortK = (a, b) => (S.KARTY[a].k === 'X' ? 99 : S.KARTY[a].k) - (S.KARTY[b].k === 'X' ? 99 : S.KARTY[b].k) || S.KARTY[a].n.localeCompare(S.KARTY[b].n);
