@@ -121,7 +121,8 @@ function Bitwa(s, W, los = Math.random) {
     else if (w.kl === 'abd') w.szyb = w.t + 8; else if (w.kl === 'pan') for (const u of zyje(w.jed)) u.os = Math.round(u.max * .45 + 12);
     else { if (!w.mozna(x, y)) return false; for (let i = 0; i < 4; i++) { const u = jednostka('majtek', x + (i % 2) * .6 - .3, y + (i >> 1) * .6 - .3); u.gosc = 1; w.jed.push(u); w.zd.push({ t: 'skok', x: u.x, y: u.y }); } }
     w.roz[r]--; w.zd.push({ t: 'rozkaz', r, x, y }); return true; };
-  function rana(b, d) { if (b.hp <= 0) return; b.hp -= d; b.our = w.t; if (b.hp > 0) return; b.hp = 0; for (let i = 0; i < b.rw; i++) for (let j = 0; j < b.rh; j++) siat[kl(b.x + i, b.y + j)] = null; w.wer++; w.zd.push({ t: 'ruina', x: b.sx, y: b.sy, r: b.r, k: b.k }); if (b.k === 'zamek') w.padl = w.t; if (b.k === 'proch') buch(b.sx, b.sy, 2.3, 260 * mn, 1, 1); }
+  w.ruina = i => { const b = w.bud.find(q => q.id === i); if (b && b.hp > 0) rana(b, 1e9); };
+  function rana(b, d) { if (b.hp <= 0) return; if (w.chron && w.chron(b)) { b.hp = Math.max(1, b.hp - d); b.our = w.t; return; } b.hp -= d; b.our = w.t; if (b.hp > 0) return; b.hp = 0; for (let i = 0; i < b.rw; i++) for (let j = 0; j < b.rh; j++) siat[kl(b.x + i, b.y + j)] = null; w.wer++; w.zd.push({ t: 'ruina', x: b.sx, y: b.sy, r: b.r, k: b.k }); if (b.k === 'zamek') w.padl = w.t; if (b.k === 'proch') buch(b.sx, b.sy, 2.3, 260 * mn, 1, 1); }
   function ranaU(u, d, poc) { if (u.hp <= 0) return; if (poc && u.j.panc) d *= 1 - u.j.panc; const o = Math.min(u.os || 0, d); u.os -= o; d -= o; u.hp -= d; u.our = w.t; if (u.hp <= 0) { u.hp = 0; w.zd.push({ t: 'pada', x: u.x, y: u.y, k: u.k }); if (JEDN[u.k] && !u.gosc) w.padli[u.k] = (w.padli[u.k] || 0) + 1; if (u.k === 'taran') for (let i = 0; i < 3; i++) { const q = jednostka('majtek', u.x + (i - 1) * .4, u.y + .1 * i); q.gosc = 1; w.jed.push(q); } } }
   function buch(x, y, r, d, budynki, ludzie, m = 1) { w.zd.push({ t: 'wybuch', x, y, r }); if (budynki) { for (const b of zyje(w.bud)) if (ood({ x, y }, b) < r) rana(b, d * (b.k === 'mur' ? m : 1)); for (const u of zyje(w.wr)) if (ood({ x, y }, u) < r) ranaU(u, d, 1); } if (ludzie) for (const u of zyje(w.jed)) if (!u.j.lot && ood({ x, y }, u) < r) ranaU(u, budynki ? d * .2 : d, 1); }
   const naj = (a, u, f = () => true) => { let n = null, o = 1e9; for (const q of a) { if (q.hp <= 0 || !f(q)) continue; const d = ood(u, q); if (d < o) { o = d; n = q; } } return n; };
@@ -215,9 +216,26 @@ function Najazd(s, nap) { // ta sama migawka i ziarno daja zawsze te sama bitwe
   const tank = ['osilek', 'krab', 'zolw', 'taran', 'osmiornica'], kol = []; for (const k in ar) for (let i = 0; i < ar[k]; i++) kol.push([tank.includes(k) ? 0 : JEDN[k].zas > 3 ? 2 : 1, k]); kol.sort((p, q) => p[0] - q[0]);
   let i = 0; w.ai = () => { const fala = w.t < .01 ? 0 : w.t < 2.5 ? 1 : 2; while (i < kol.length && kol[i][0] <= fala) { const p = blisko[i % blisko.length]; w.postaw(kol[i][1], p[0] + (los() - .5) * .6, p[1] + (los() - .5) * .6); i++; } if (!w.start && kol.length) { w.start = true; } };
   const k0 = w.krok; w.krok = dt => { w.ai(); k0(dt); }; return w; }
+/* nagranie najazdu gracza: uklad wyspy, wojsko napastnika, ziarno i jego ruchy. L.n to numer kroku, w ktorym cos sie stalo */
+const setne = x => Math.round(x * 100) / 100;
+function nagrywaj(s, w, G, ziarno) {
+  const L = { v: 1, z: ziarno, uk: G.baza.uk, th: G.baza.th || 1, sty: G.baza.sty || {}, a: { woj: Object.fromEntries(Object.entries(s.woj).filter(([, n]) => n > 0)), wul: { ...s.wul }, kl: s.kl || 'ogn', max: s.max, bat: s.b.bateria || 0, taw: s.b.tawerna || 0 }, roz: { ...w.roz }, ev: [], pad: [], kon: 0 };
+  let n = 0; const juz = new Set, krok = w.krok, postaw = w.postaw, rozkaz = w.rozkaz;
+  w.postaw = (k, x, y) => { x = setne(x); y = setne(y); if (!postaw(k, x, y)) return false; L.ev.push([n, 0, k, x, y]); return true; };
+  w.rozkaz = (r, x, y) => { x = setne(x); y = setne(y); if (!rozkaz(r, x, y)) return false; L.ev.push([n, 1, r, x, y]); return true; };
+  w.krok = dt => { if (w.koniec || !w.start) return; krok(dt); n++; for (const b of w.bud) if (b.hp <= 0 && !juz.has(b.id)) { juz.add(b.id); L.pad.push([b.id, n]); } };
+  w.nagranie = () => ({ ...L, kon: n, pr: w.procent(), gw: w.gw() }); return w; }
+/* odtworzenie: ta sama bitwa z tych samych ruchow; budynki padaja dokladnie wtedy, co u napastnika, nawet gdy inny telefon liczy ulamki odrobine inaczej */
+function Odtworz(L) {
+  const licz = x => Number.isFinite(+x) ? +x : 0, A = L.a || {}, uk = (L.uk || []).filter(q => q && BAZA[q.k] && (!q.o || S.OBRONY[q.o]) && (!q.b || S.BUDYNKI[q.b] || q.b === 'ciesle')).map(q => ({ ...q, x: licz(q.x), y: licz(q.y) })), th = Math.max(1, Math.min(7, licz(L.th)));
+  const s = { woj: {}, wul: {}, b: { twierdza: th, bateria: licz(A.bat), tawerna: licz(A.taw) }, kl: ROZK.um.n[A.kl] ? A.kl : 'ogn', max: licz(A.max) }; for (const k in JEDN) { if ((A.woj || {})[k] > 0) s.woj[k] = licz(A.woj[k]); s.wul[k] = Math.max(1, Math.min(7, licz((A.wul || {})[k]) || 1)); }
+  const w = Bitwa(s, { ...najazdW(s, { uk }), LIM: 180 }, LOS(licz(L.z))), ev = L.ev || [], pad = new Map(L.pad || []), kon = Math.min(3700, licz(L.kon)), krok = w.krok, stop = w.stop; w.roz = { salwa: licz((L.roz || {}).salwa), rum: licz((L.roz || {}).rum), um: 1 };
+  let n = 0, i = 0; w.chron = b => !(pad.get(b.id) <= n + 1); w.stop = () => { if (n >= kon) stop(); };
+  w.krok = dt => { if (w.koniec) return; while (i < ev.length && ev[i][0] <= n) { const [, t, k, x, y] = ev[i++]; t ? w.rozkaz(k, x, y) : w.postaw(k, x, y); } w.start = true; krok(dt); n++; for (const [id, q] of pad) if (q <= n) w.ruina(id); if (n >= kon) stop(); };
+  return w; }
 function nowaMigawka(s, nap) { nap.uk = uklad(s); nap.th = s.b.twierdza; nap.ziarno = 1 + (Math.random() * 1e9 | 0); nap.ar = armiaN(s.b.twierdza, s.stat.ob || 0, LOS(nap.ziarno + 7)); return nap; }
 function rozegraj(s, nap) { const w = Najazd(s, nap); for (let n = 0; !w.koniec && n < 4000; n++) w.krok(.05); if (!w.koniec) w.stop(); return { pr: w.procent(), gw: w.gw(), padli: w.padli }; }
-const NOWE = { SZANSA_K, SZKOLY, uklad, armiaN, najazdW, Najazd, nowaMigawka, rozegraj, PLEMIE, pojA, kolJ, dostJ, JEDN, WROG, BAZA, POJ, WYSPY, ROZK, PX, PY, rozloz, wyspaNr, dzika, poziomJ, staty, zajete: zaj, czasJ, czemuNieJ, szkol, wojsko, zostaloS, szkolPerly, szkolSzybko, cofnijJ, kosztUJ, czemuNieU, ulepszJ, czekaW, dostepna, daninaH, danina, ileR, Bitwa, poBitwie };
+const NOWE = { nagrywaj, Odtworz, LOS, SZANSA_K, SZKOLY, uklad, armiaN, najazdW, Najazd, nowaMigawka, rozegraj, PLEMIE, pojA, kolJ, dostJ, JEDN, WROG, BAZA, POJ, WYSPY, ROZK, PX, PY, rozloz, wyspaNr, dzika, poziomJ, staty, zajete: zaj, czasJ, czemuNieJ, szkol, wojsko, zostaloS, szkolPerly, szkolSzybko, cofnijJ, kosztUJ, czemuNieU, ulepszJ, czekaW, dostepna, daninaH, danina, ileR, Bitwa, poBitwie };
 for (const k in NOWE) if (k in S) throw Error('zajeta nazwa ' + k); Object.assign(S, NOWE);
 if (typeof module !== 'undefined') module.exports = S;
 })();

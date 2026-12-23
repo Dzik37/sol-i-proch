@@ -27,13 +27,23 @@ function strona(p) {
 function nowy(pA, pB) {
   const st = { A: strona(pA), B: strona(pB), kto: Math.random() < .5 ? 'A' : 'B', tura: 0, wyg: null, ev: [], n: 0 };
   for (const k of ['A', 'B']) { const x = st[k]; if (x.p.kl === 'her') x.zal.push({ k: 'malpka', d: 2 + x.p.zalP }); }
-  const drugi = inny(st.kto); dob(st[drugi], DOBOR.start + 1); zeton(st[drugi], 'moneta'); dob(st[st.kto], DOBOR.start - 1);
+  const drugi = inny(st.kto); dob(st[drugi], DOBOR.start + 1); zeton(st[drugi], 'moneta'); dob(st[st.kto], DOBOR.start - 1); st.A.mul = st.B.mul = 1; // kazdy moze raz wymienic karty startowe
   for (const k of ['A', 'B']) wyzwol(st, k, 'start');
   start(st, st.kto, true); return st;
 }
+/* wymiana reki startowej. Nowe karty ida ze spodu talii, wiec drugi gracz moze wybrac od razu, w czasie tury rywala:
+   u niego (podmien) i pozniej w prawdziwym stanie (wymien) wyjda te same karty */
+function podmien(x, ids) {
+  const odd = x.reka.filter(c => c.id > 0 && ids.includes(c.id)), nowe = x.stos.splice(0, odd.length); x.mul = 0; x.reka = x.reka.filter(c => !odd.includes(c)); x.reka.push(...nowe); while (nowe.length < odd.length && odd.length) x.reka.push(odd.pop());
+  for (const c of odd) x.stos.splice(Math.random() * (x.stos.length + 1) | 0, 0, c); return nowe.length; }
+function wymien(st, kto, ids = []) { const x = st[kto]; if (st.wyg || st.kto !== kto || !x.mul) return false; const v = podmien(x, ids); if (st.tura === 1) dob(x, 1); zd(st, { t: 'wymiana', kto, v }); return true; }
 
 /* ---------- pomocnicze ---------- */
-const zd = (st, o) => st.ev.push(o);
+/* migawka liczb obu stron: ekran pokazuje je krok po kroku, razem z animacja */
+const PM = ['hp', 'b', 'pa', 'un', 'si', 'og', 'kw', 'na', 'st', 'wy', 'kol', 'ogl', 'x2', 'tan', 'zost', 'en', 'enMax'];
+const mig = x => [...PM.map(k => x[k]), x.reka.length, x.zal.map(z => [z.k, z.d || z.b || z.h || z.pa || z.og || z.kw || 0]), x.moce.map(m => m.k), x.bron && [x.bron.k, x.bron.d, x.bron.n], x.bronU, x.um];
+const odczyt = (m, p, max) => ({ ...Object.fromEntries(PM.map((k, i) => [k, m[i]])), p, max, ile: m[PM.length], zal: m[PM.length + 1], moce: m[PM.length + 2].map(k => ({ k })), bron: m[PM.length + 3] && { k: m[PM.length + 3][0], d: m[PM.length + 3][1], n: m[PM.length + 3][2] }, bronU: m[PM.length + 4], um: m[PM.length + 5] });
+const zd = (st, o) => st.ev.push({ ...o, m: { A: mig(st.A), B: mig(st.B) } });
 const zeton = (x, k, u = 0, d) => { if (x.reka.length < DOBOR.max) x.reka.push({ id: x.nid--, k, u, ...d }); };
 const dob = (x, n) => { let brak = 0; while (n-- > 0 && x.reka.length < DOBOR.max) { if (x.stos.length) x.reka.push(x.stos.pop()); else brak++; } return brak; };
 const koszt = (x, c) => { const k = KARTY[c.k].k; return k === 'X' ? Math.max(1, x.en) : Math.max(0, k - x.tan); };
@@ -134,7 +144,7 @@ function graj(st, kto, i) {
   const x = st[kto]; if (st.wyg || st.kto !== kto) return false; const c = x.reka[i]; if (!c) return false; const K = KARTY[c.k], cena = koszt(x, c); if (cena > x.en) return false;
   const o = licz(st, kto, c), war = warunki(x, c);
   x.en -= cena; if (K.k !== 'X') x.tan = 0; x.reka.splice(i, 1); x.zagrane++; x.rodT.push(K.r);
-  zd(st, { t: 'karta', kto, k: c.k, u: c.u, atak: K.typ === 'atak' || !!o.d }); for (const q of war) zd(st, { t: 'slowo', kto, q });
+  zd(st, { t: 'karta', kto, k: c.k, u: c.u, atak: K.typ === 'atak' || !!o.d, o: { ...o } }); for (const q of war) zd(st, { t: 'slowo', kto, q });
   efekt(st, kto, o, { c });
   if (!st.wyg) { wyzwol(st, kto, 'karta'); wyzwol(st, kto, 'r:' + K.r); if (K.k > 5) wyzwol(st, kto, 'droga'); if (!cena) wyzwol(st, kto, 'zero'); if (war.includes('co')) wyzwol(st, kto, 'kombo'); }
   if (o.moc) { x.moce.push({ k: c.k, h: o.moc[0], e: o.moc[1] }); zd(st, { t: 'moc', kto, k: c.k }); }
@@ -150,6 +160,6 @@ function tnij(st, kto) {
   bij(st, ty, d, '', { bro: 1 }); if (y.kol && !st.wyg) bij(st, kto, y.kol, 'kol'); if (--x.bron.n <= 0) { x.bron = null; zd(st, { t: 'peka', kto }); } if (!st.wyg) wyzwol(st, kto, 'bron'); return true; }
 
 /* przeciwnik nie widzi cudzej reki i talii: do bazy idzie pelny stan, ale ekran pokazuje tylko liczby */
-const API = { profil, nowy, graj, koniec, umiej, tnij, mozeUm, mozeBron, licz: (st, kto, c) => licz(st, kto, c), koszt: (st, kto, c) => koszt(st[kto], c), warunki: (st, kto, c) => warunki(st[kto], c), inny, KOPIA, MAX_TUR };
+const API = { podmien, wymien, migawka: x => odczyt(mig(x), x.p, x.max), odczyt, profil, nowy, graj, koniec, umiej, tnij, mozeUm, mozeBron, licz: (st, kto, c) => licz(st, kto, c), koszt: (st, kto, c) => koszt(st[kto], c), warunki: (st, kto, c) => warunki(st[kto], c), inny, KOPIA, MAX_TUR };
 if (typeof module !== 'undefined') module.exports = API; else root.PVP = API;
 })(typeof window !== 'undefined' ? window : globalThis);
