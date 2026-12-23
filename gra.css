@@ -254,7 +254,7 @@ svg.i{width:1.25em;height:1.25em;flex:none;display:inline-block;vertical-align:-
 @media(prefers-reduced-motion:reduce){.duch .bud>i{animation:none}}
 
 /* runda 11: karty tylko na rejs, skrzynie z rejsow */
-.kar.krejs{border-color:#2aa198;background:linear-gradient(#e6fbf4,#a9e4d2)}.kar.krejs .kr-t{position:absolute;left:50%;bottom:-2.2cqw;transform:translateX(-50%);white-space:nowrap;background:#1f8a80;color:#fff;font:700 2.3cqw/1 inherit;font-style:normal;padding:.8cqw 1.8cqw;border-radius:2cqw;z-index:2}
+.kar.krejs{border-color:#2aa198;background:linear-gradient(#e6fbf4,#a9e4d2)}.kar.krejs .kr-t{position:absolute;left:50%;bottom:-2.2cqw;transform:translateX(-50%);white-space:nowrap;background:#1f8a80;color:#fff;font:700 2.3cqw/1 var(--f);font-style:normal;padding:.8cqw 1.8cqw;border-radius:2cqw;z-index:2}
 .sk-sl{display:grid;grid-template-columns:1fr 1fr;gap:2.6cqw;margin:3cqw 0}.sk-x{display:flex;flex-direction:column;align-items:center;gap:1cqw;padding:2.6cqw 2cqw;border-radius:4cqw;background:#fff6df;border:.8cqw solid #d9b77a;text-align:center}
 .sk-x .kw2{width:15cqw;height:15cqw}.sk-x b{font-size:3.4cqw}.sk-x small{font-size:3cqw;opacity:.8}.sk-x.pusta{border-style:dashed;opacity:.5;justify-content:center;min-height:36cqw}
 .sk-x.q1,.gk-sk.q1{border-color:#4a8fe0;background:#eaf3ff}.sk-x.q2,.gk-sk.q2{border-color:#a55ad8;background:#f5ecff}.sk-x.q3,.gk-sk.q3{border-color:#f0a020;background:#fff3d6;box-shadow:0 0 3cqw #ffc04080}
@@ -319,7 +319,7 @@ svg.i{width:1.25em;height:1.25em;flex:none;display:inline-block;vertical-align:-
 .bka svg.i{width:6.6cqw;height:6.6cqw;filter:drop-shadow(0 .3cqw 0 #3a1f0a)}
 .bka:active{transform:translateY(.5cqw) scale(.95)}
 .bka.alarm{background:radial-gradient(circle at 50% 30%,#f0562f,#a8261a);border-color:#ffd84f}
-.bka em{position:absolute;top:-1cqw;right:-1cqw;min-width:5cqw;height:5cqw;padding:0 1cqw;border-radius:3cqw;background:#c8322f;border:.5cqw solid #fff4dc;color:#fff;font:800 3cqw/4cqw var(--b,inherit);font-style:normal;text-shadow:none}
+.bka em{position:absolute;top:-1cqw;right:-1cqw;min-width:5cqw;height:5cqw;padding:0 1cqw;border-radius:3cqw;background:#c8322f;border:.5cqw solid #fff4dc;color:#fff;font:800 3cqw/4cqw var(--f);font-style:normal;text-shadow:none}
 .cel{right:21cqw;left:2.5cqw;bottom:calc(28.5cqw + env(safe-area-inset-bottom,0px));min-height:0;padding:1.4cqw 1.6cqw 1.4cqw 2.6cqw;font-size:3.4cqw;line-height:1.15;gap:1.6cqw;border-radius:2.6cqw}
 .cel small{font-size:2.7cqw;color:#ffd99a}.cel>span:last-child:not(:first-child){font-size:3cqw}.cel .btn{padding:1.4cqw 2.6cqw;font-size:3.4cqw;min-height:0}
 .cel.got{animation:celG 1.1s ease-in-out infinite alternate}@keyframes celG{to{box-shadow:inset 0 .45cqw 0 #e2ab70b0,0 .7cqw 0 #3a1f0a99,0 0 3.4cqw #ffd84f}}
@@ -409,7 +409,7 @@ svg.i{width:1.25em;height:1.25em;flex:none;display:inline-block;vertical-align:-
 .ark .wyb{position:relative;--gw:radial-gradient(circle,#f3d08a 0 .35cqw,#4a2810 .42cqw .6cqw,#0000 .65cqw);background:var(--gw) 1.2cqw 1.2cqw/2.6cqw 2.6cqw no-repeat,var(--gw) calc(100% - 1.2cqw) 1.2cqw/2.6cqw 2.6cqw no-repeat,var(--gw) 1.2cqw calc(100% - 1.2cqw)/2.6cqw 2.6cqw no-repeat,var(--gw) calc(100% - 1.2cqw) calc(100% - 1.2cqw)/2.6cqw 2.6cqw no-repeat,repeating-linear-gradient(177deg,#0000 0 1.6cqw,#3a1f0a22 1.6cqw 1.85cqw,#0000 1.85cqw 3.2cqw),var(--wt,linear-gradient(#a8693a,#7a4520));color:#fff4dc;text-shadow:0 .3cqw 0 #0008;border:.7cqw solid #3a1f0a;border-radius:3cqw;padding:2.6cqw 4cqw;box-shadow:inset 0 .5cqw 0 #ffffff40,inset 0 -.8cqw 0 #0003,0 1cqw 0 #3a1f0a;font-weight:600;font-size:3.6cqw;line-height:1.3}
 .ark .wyb b{display:flex;align-items:center;gap:2cqw;font:400 5cqw/1.2 var(--d);color:#fff}
 .ark .wyb small{display:block;margin-top:.8cqw;font-size:3.1cqw;opacity:.85}
-.ark .wyb .poz{margin-left:auto;font:800 3.2cqw/1 var(--b,inherit);font-style:normal;padding:1.2cqw 2.2cqw;border-radius:5cqw;background:#ffd84f;color:#4a2810;text-shadow:none;border:.5cqw solid #3a1f0a;box-shadow:0 .5cqw 0 #3a1f0a}
+.ark .wyb .poz{margin-left:auto;font:800 3.2cqw/1 var(--f);font-style:normal;padding:1.2cqw 2.2cqw;border-radius:5cqw;background:#ffd84f;color:#4a2810;text-shadow:none;border:.5cqw solid #3a1f0a;box-shadow:0 .5cqw 0 #3a1f0a}
 .ark .wyb:active{transform:translateY(.7cqw)}.ark .wyb[disabled]{filter:grayscale(.8) brightness(.75);opacity:.7}
 .ark .wyb.w0{--wt:linear-gradient(120deg,#8a3a2a,#5a2418)}
 .ark .wyb.w1{--wt:linear-gradient(120deg,#1aa3a8,#0d6f8a)}
@@ -499,3 +499,14 @@ svg.i{width:1.25em;height:1.25em;flex:none;display:inline-block;vertical-align:-
 @keyframes pvpTb{0%{opacity:0;transform:scale(.6)}18%{opacity:1;transform:scale(1.06)}28%,78%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-4cqw)}}
 .pvp-kon{text-align:center}.pvp-kon h2{font-size:10cqw;color:#b8432f}.pvp-kon.wyg h2{color:#2f9e5a}.pvp-osk{display:flex;gap:4cqw;align-items:center;justify-content:center;text-align:left;margin:2cqw 0 4cqw}.pvp-osk>.kar{position:relative;flex:none;margin:0;transform:none;pointer-events:none}.pvp-osk>div{min-width:0}.pvp-osk small{display:block;opacity:.75;font-weight:700}.pvp-osk b{font-size:5cqw}.pvp-osk ul{margin:1cqw 0 0}
 @media (prefers-reduced-motion:reduce){.pvp-tb,.pvp-vs{animation:none}}
+/* napisy zawsze mieszcza sie w swoich ramkach */
+.podb{display:grid;place-items:center;margin:-1cqw 0 1cqw}.gl>.kar{flex:none}.gl>.kar+div{min-width:0}
+.tost{width:max-content;max-width:92cqw;white-space:normal;text-align:center;text-wrap:balance;line-height:1.25}
+.gora .pil.dlu{font-size:3.7cqw;padding:0 1.2cqw;gap:.8cqw}
+.rz:has(>.btn:nth-child(3)){gap:1.6cqw}.rz:has(>.btn:nth-child(3)) .btn{padding-inline:1cqw;font-size:3.9cqw}
+.ark .btn.ml,.ark .btn.cen,.ark .btn.ml.sz,.ryw-g .btn,.dolm.a2 .btn,.ark .rz:has(>.btn:nth-child(3)) .btn{--gw:linear-gradient(#0000,#0000)}
+.wrog .sta span{font-size:3.4cqw;padding:.3cqw 1.2cqw}.zam::after{translate:var(--dx,0)}
+.edt button b{white-space:normal;text-align:center;line-height:1.05;text-overflow:clip}.edt button{height:20.5cqw}
+.lin h2,.gk-nag h2,.dzo b span,.pvp-vs b,.kon small,.wrog b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lin>b,.gk-nag>b,.dzo em{flex:none}
+.pvp-vs b{max-width:94cqw;padding-bottom:.6cqw}.pvp-vs small{overflow:hidden}.kon small{display:block;max-width:100%}.pvp .wrog b{max-width:100%}
+.st2{font-size:3.1cqw;padding-top:1.5cqw}.mul-x>b{top:30%}.czb b{font-size:2.8cqw}.ktab button{font-size:2.8cqw}.pvp-ost small{font-size:2.3cqw}
