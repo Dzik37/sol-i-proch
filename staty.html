@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Statystyki kart · Sól i Proch</title>
+<link rel="icon" href="ikony/ikona-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Paytone+One&display=swap">
+<style>
+:root { --tlo: #10323f; --pap: #fbf0d6; --ink: #3a2413; --ciem: #7a5a3c; --lin: #e2cda2; --zl: #f2b632; --cz: #b3361f; --zi: #2f7a3d; --ni: #22647f }
+* { box-sizing: border-box } body { margin: 0; background: var(--tlo); color: var(--ink); font: 600 16px/1.45 'Baloo 2', sans-serif }
+main { max-width: 1180px; margin: 0 auto; padding: 24px 16px 60px } h1, h2 { font-family: 'Paytone One', sans-serif; font-weight: 400; margin: 0; text-wrap: balance } h1 { color: var(--pap); font-size: 30px } h2 { font-size: 20px; margin-bottom: 8px }
+.wst { color: #cfe3e6; margin: 4px 0 18px; max-width: 70ch } section { background: var(--pap); border-radius: 14px; padding: 16px; margin-bottom: 16px }
+.fil { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end } .fil label { display: grid; font-size: 14px; color: var(--ciem) } select, input[type=search] { font: inherit; color: var(--ink); background: #fff; border: 2px solid var(--lin); border-radius: 9px; padding: 7px 10px; min-height: 44px } .fil label.ch { display: flex; gap: 8px; align-items: center; min-height: 44px; font-size: 16px; color: var(--ink) } .ch input { width: 20px; height: 20px }
+button { font: inherit; cursor: pointer } :focus-visible { outline: 3px solid var(--ni); outline-offset: 2px }
+.kl { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px } .kl b { font-size: 17px } .kl small, .mal { color: var(--ciem); font-size: 14px } .pas { height: 10px; border-radius: 5px; background: var(--lin); overflow: hidden; margin: 5px 0 } .pas i { display: block; height: 100%; background: var(--ni) }
+.tab { overflow-x: auto } table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums } th { text-align: right; vertical-align: bottom; padding: 0; border-bottom: 2px solid var(--lin) } th button { background: none; border: 0; padding: 8px; color: var(--ciem); font-weight: 700; font-size: 14px; line-height: 1.2; min-height: 44px; text-align: inherit } th[aria-sort] button { color: var(--ink); text-decoration: underline } td { padding: 7px 8px; text-align: right; border-bottom: 1px solid var(--lin); white-space: nowrap } th:first-child, td:first-child, th:last-child, td:last-child { text-align: left } td small { display: block; white-space: normal; max-width: 210px; margin-left: auto; color: var(--ciem); font-size: 13px; line-height: 1.2 }
+.zn { display: inline-block; border-radius: 7px; padding: 1px 8px; margin-right: 4px; font-size: 14px; color: #fff } .zn.mocna { background: var(--cz) } .zn.slaba { background: var(--ni) } .zn.nikt { background: #6d5a49 } .zn.cios { background: #8a5a00 } ol { margin: 0; padding-left: 26px } li { margin-bottom: 5px }
+#logw { max-width: 420px; background: var(--pap); border-radius: 14px; padding: 18px; margin: 24px auto } #logw label { display: grid; margin: 8px 0 } #logw input { font: inherit; min-height: 44px; border: 2px solid var(--lin); border-radius: 9px; padding: 6px 10px } #logw button { min-height: 44px; margin: 6px 6px 0 0; border: 0; border-radius: 9px; background: var(--zl); padding: 6px 16px; color: var(--ink) } #logw [data-l=bez], #logw [data-l=zaloz] { display: none }
+</style>
+</head>
+<body>
+<main>
+<h1>Statystyki kart</h1><p class="wst" id="info">Wczytuję…</p>
+<div id="tresc" hidden>
+<section class="fil"><label>Dane<select id="fz"><option value="gracze">Prawdziwi gracze</option><option value="boty">Boty</option></select></label><label>Walki<select id="ft"><option value="">Wszystkie</option><option value="rejs">Z potworami</option><option value="pvp">Pojedynki</option></select></label><label>Klasa<select id="fk"></select></label><label>Pokaż<select id="fo"><option value="">Wszystkie karty</option><option value="mocna">Za mocne</option><option value="slaba">Za słabe</option><option value="nikt">Nikt nie gra</option><option value="cios">Wielki cios</option></select></label><label>Szukaj<input type="search" id="fs" placeholder="Nazwa karty"></label><label class="ch"><input type="checkbox" id="fu">Ulepszone osobno</label></section>
+<section><h2>Klasy</h2><div class="kl" id="kl"></div></section>
+<section><h2>Największe ciosy</h2><ol id="top"></ol></section>
+<section><h2>Karty</h2><p class="mal" style="margin:0 0 8px">Obrażenia to siła ciosu razem z tym, co zatrzymała osłona, liczona na wszystkich trafionych wrogów i z późniejszym ogniem. Oznaczenia pojawiają się od 30 walk z kartą. Wygrane liczę dla talii, w których jest dana karta. U graczy to wskazówka, nie dowód, bo lepsi gracze mają też lepsze karty.</p><div class="tab"><table><thead id="gl"></thead><tbody id="ka"></tbody></table></div></section>
+</div>
+</main>
+<script src="karty.js"></script><script src="dane.js"></script><script src="staty.js"></script><script src="silnik.js"></script><script src="konfig.js"></script>
+<script>
+const $ = q => document.querySelector(q), proc = x => Math.round(x * 100) + '%', licz = x => Math.round(x * 10) / 10, KL = Object.keys(S.KLASY), ZR = { gracze: null, boty: null }, MIN = 30, WIELKI = 100;
+let sort = ['g', -1];
+const OKO = { x2: v => 'Do ataku! ×2', wy: v => 'Wyłom ×1,5', na: v => 'Namiar', og: v => 'ogień ' + v, kw: v => 'krwawienie ' + v, b: v => 'osłona ' + v, si: v => 'siła +' + v, st: v => 'strach', n: v => 'wcześniej zagrane: ' + v };
+const okol = c => Object.keys(OKO).filter(k => c && +c[k]).map(k => OKO[k](+c[k])).join(', ') || 'bez wzmocnień', nazwa = k => S.KARTY[k.replace('+', '')].n + (k.endsWith('+') ? '+' : ''), zna = k => Object.hasOwn(S.KARTY, k.replace('+', '')); // dane przysylaja telefony, wiec biore tylko znane karty i liczby
+const zrodlo = () => { const kl = $('#fk').value, t = $('#ft').value, A = {}; for (const k in ZR[$('#fz').value] || {}) { const [tr, c] = k.split(':'); if (!KL.includes(c) || t && (t === 'pvp') !== (tr === 'pvp') || kl && c !== kl) continue; STATY.polacz(A[c] = A[c] || STATY.pusta(), ZR[$('#fz').value][k]); } return A; };
+const KOLU = [['n', 'Karta', r => r.naz], ['k', 'Koszt', r => r.koszt === 'X' ? 1.5 : r.koszt], ['g', 'Zagrana razy'], ['uz', 'Zagrana, gdy była na ręce'], ['sr', 'Średnie obrażenia'], ['rum', 'Obrażenia na 1 rum'], ['m', 'Największy cios'], ['ob', 'Średnia osłona i leczenie'], ['dw', 'Wygrane talii z kartą'], ['zn', 'Ocena', r => r.zn.length]];
+function wiersze(A) {
+  const R = STATY.pusta(); for (const k in A) STATY.polacz(R, A[k]); const p = R.n ? R.w / R.n : 0, osobno = $('#fu').checked, K = {};
+  for (const k in S.KARTY) if (!(S.KARTY[k].z && S.KARTY[k].z[0] === 'tok')) K[k] = {};
+  for (const k in R.k) { if (!zna(k) || (S.KARTY[k.replace('+', '')].z || [])[0] === 'tok') continue; const d = osobno ? k : k.replace('+', ''); K[d] = STATY.polacz({ n: 0, w: 0, tur: 0, k: { x: K[d] || {} } }, { n: 0, w: 0, tur: 0, k: { x: R.k[k] } }).k.x; }
+  return { p, l: Object.entries(K).map(([k, c]) => { const C = S.KARTY[k.replace('+', '')], g = c.g || 0, n = c.tn || 0, dw = n ? c.tw / n - p : null, bl = Math.sqrt(p * (1 - p) / Math.max(1, n)), uz = c.r ? Math.min(1, g / c.r) : null, zn = [];
+    if (n >= MIN && dw > .06 && dw > 3 * bl) zn.push('mocna'); if (n >= MIN && dw < -.06 && dw < -3 * bl) zn.push('slaba'); if ((c.r || 0) >= MIN && uz < .25) zn.push('nikt'); if ((c.m || 0) >= WIELKI && C.k !== 'X' && C.k <= 4) zn.push('cios');
+    return { k, naz: nazwa(k), koszt: C.k, g, r: c.r || 0, n, uz, sr: g ? (c.d || 0) / g : null, rum: g && C.k !== 'X' ? (c.d || 0) / g / Math.max(.5, C.k) : null, m: c.m || null, c: c.c, ob: g ? ((c.b || 0) + (c.h || 0)) / g : null, dw, zn }; }) }; }
+const ZN = { mocna: 'za mocna', slaba: 'za słaba', nikt: 'nikt nie gra', cios: 'wielki cios' };
+function rysuj() {
+  const A = zrodlo(), { p, l } = wiersze(A), n = Object.values(A).reduce((a, x) => a + x.n, 0), T = $('#fz').value === 'gracze';
+  $('#info').textContent = n ? `${n.toLocaleString('pl-PL')} walk ${T ? 'prawdziwych graczy' : 'botów z losowymi taliami'}, wygranych ${proc(p)}.` : T ? 'Nie ma jeszcze walk graczy z tym filtrem. Zajrzyj do danych botów.' : 'Brak danych botów z tym filtrem.';
+  $('#kl').innerHTML = KL.filter(k => A[k]).map(k => `<div><b>${S.KLASY[k].n}</b><div class="pas"><i style="width:${A[k].w / A[k].n * 100}%"></i></div><small>wygrywa ${proc(A[k].w / A[k].n)}, ${T ? `gra nią ${proc(A[k].n / n)} walk, ` : ''}średnio ${licz(A[k].tur / A[k].n)} tury</small></div>`).join('') || '<p>Brak walk.</p>';
+  $('#top').innerHTML = l.filter(r => r.m).sort((a, b) => b.m - a.m).slice(0, 10).map(r => `<li><b>${r.naz}</b> (${r.koszt} rum): <b>${licz(r.m)}</b> <span class="mal">${okol(r.c)}</span></li>`).join('') || '<li>Brak ciosów.</li>';
+  $('#gl').innerHTML = `<tr>${KOLU.map(([k, t]) => `<th ${sort[0] === k ? `aria-sort="${sort[1] < 0 ? 'descending' : 'ascending'}"` : ''}><button data-s="${k}">${t}</button></th>`).join('')}</tr>`;
+  const f = $('#fo').value, sz = $('#fs').value.trim().toLowerCase(), W = KOLU.find(x => x[0] === sort[0])[2] || (r => r[sort[0]]);
+  const v = l.filter(r => (!f || r.zn.includes(f)) && (!sz || r.naz.toLowerCase().includes(sz))).sort((a, b) => { const x = W(a), y = W(b); return x === y ? 0 : x === null ? 1 : y === null ? -1 : (x > y ? 1 : -1) * sort[1]; }), z = (x, f = licz) => x === null ? '–' : f(x);
+  $('#ka').innerHTML = v.map(r => `<tr><td><b>${r.naz}</b></td><td>${r.koszt}</td><td>${r.g}</td><td>${z(r.uz, proc)}</td><td>${z(r.sr)}</td><td>${z(r.rum)}</td><td>${z(r.m)}${r.m ? `<small>${okol(r.c)}</small>` : ''}</td><td>${z(r.ob)}</td><td>${r.dw === null ? '–' : `${proc(r.dw + p)}<small>${r.dw >= 0 ? '+' : '−'}${Math.abs(Math.round(r.dw * 100))} pkt</small>`}</td><td>${r.zn.map(q => `<span class="zn ${q}">${ZN[q]}</span>`).join('')}</td></tr>`).join('') || '<tr><td colspan="10">Żadna karta nie pasuje do filtra.</td></tr>';
+}
+window.TYLKO_KONTO = async () => {
+  try { ZR.boty = (await (await fetch('boty.json')).json()).dane; } catch (e) {}
+  let l = [], wl = false, bl = ''; try { if (CHMURA.id()) { wl = (await CHMURA.zapytaj('/rest/v1/wlasciciele?select=user_id', { method: 'GET' })).length > 0; for (let o = 0; wl; o += 1000) { const x = await CHMURA.zapytaj(`/rest/v1/walki?select=dane&order=kiedy,id&limit=1000&offset=${o}`, { method: 'GET' }); l = l.concat(x); if (x.length < 1000) break; } } } catch (e) { bl = e.message; }
+  if (!wl) { $('#info').textContent = bl ? 'Nie udało się wczytać danych. Odśwież stronę za chwilę.' : 'Te statystyki widzi tylko właściciel gry.'; return; }
+  ZR.gracze = {}; for (const { dane: d } of l) if (d && KL.includes(d.kl)) { const k = `${d.tryb === 'pvp' ? 'pvp' : 'rejs'}:${d.kl}`; STATY.dodaj(ZR.gracze[k] = ZR.gracze[k] || STATY.pusta(), d); }
+  $('#fk').innerHTML = '<option value="">Wszystkie</option>' + KL.map(k => `<option value="${k}">${S.KLASY[k].n}</option>`).join(''); if (!l.length) $('#fz').value = 'boty'; $('#tresc').hidden = false; rysuj();
+  document.querySelectorAll('.fil select, .fil input').forEach(e => e.addEventListener('input', rysuj)); $('#gl').addEventListener('click', e => { const k = e.target.dataset.s; if (k) { sort = [k, sort[0] === k ? -sort[1] : k === 'n' || k === 'k' ? 1 : -1]; rysuj(); $(`[data-s=${k}]`).focus(); } }); };
+</script>
+<script src="chmura.js"></script>
+</body>
+</html>

@@ -14,7 +14,7 @@
 
   function startGry() {
     if (window._uiStart) return; window._uiStart = 1;
-    const o = document.getElementById('logw'); if (o) o.remove();
+    const o = document.getElementById('logw'); if (o) o.remove(); if (window.TYLKO_KONTO) return window.TYLKO_KONTO(); // staty.html: samo logowanie, bez gry
     const sc = document.createElement('script'); sc.src = 'ui.js'; document.body.appendChild(sc);
   }
   const wlaczona = !!(U && KEY) && !/claude|anthropic/.test(location.hostname); // w artefakcie Claude gra jak dawniej, konta sa w aplikacji
@@ -70,6 +70,7 @@
 
   /* ktory zapis wygrywa: nowszy; zapis innego konta na tym telefonie nigdy nie trafia na Twoje konto */
   async function zgraj() {
+    if (window.TYLKO_KONTO) return startGry();
     let r = null;
     try { if (!(await odswiez())) return ekran('Sesja wygasła, zaloguj się jeszcze raz.'); r = await pobierz(); }
     catch (e) { stanTxt = 'Brak internetu: gram na zapisie z telefonu.'; return startGry(); }

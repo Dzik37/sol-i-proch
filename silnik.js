@@ -598,6 +598,7 @@ function rozpisz(c, kl) {
   if (K.war) { o.war = {}; for (const q in K.war) o.war[q] = Array.isArray(K.war[q]) ? [K.war[q][0], wzmocnij(K.war[q][1], f)] : wzmocnij(K.war[q], f); }
   if (K.te) o.te = wzmocnij(K.te, f); return o; }
 
+const ZE_ZR = new Set(['cios', 'stan', 'oslona', 'lecz']);
 function Walka(s, wr, op = {}) {
   const n = op.obr ? 1 + (op.obr - 1) * .5 : s.rejs ? s.rejs.n : 1, // napad to trzy fale bez leczenia, wiec rosnie wolniej niz rejs
     M = zasady(s, op.obr), L = q => M[q] || 0, kl = s.kl, moda = pasat(), sk = SKALA.a * (1 + SKALA.aN * (n - 1)) * (1 + L('wa') / 100), kol = fale(wr).slice(), mis = MISJE[op.mis] ? op.mis : '', pog = op.pog || (op.zn === 'mgla' ? 'noc' : ''), zn = op.zn || '', um = UMIEJ[kl], REKA = DOBOR.max - L('rek');
@@ -611,7 +612,8 @@ function Walka(s, wr, op = {}) {
   w.stos = tasuj(taliaR(s).map(c => ({ id: c.id, k: c.k, u: c.u, rejs: c.rejs })));
   // zdarzenia niosa migawke stanu, zeby ekran pokazywal walke krok po kroku
   w.migawka = () => KOPIA({ w: w.w.map((e, i) => ({ ...e, zam: e.hp ? w.zamiar(i) : {} })), g: w.g, cel: w.cel, en: w.en, enMax: w.enMax, enCap: w.enCap, zal: w.zal, moce: w.moce, zost: w.zost, bron: w.bron, bronU: w.bronU, tan: w.tan, x2: w.x2, um: w.um, tura: w.tura, fala: w.fala, fal: w.fal });
-  const ev = [], zd = o => { if (API.film) o.m = w.migawka(); ev.push(o); }; w.ev = () => ev.splice(0);
+  const sta = w.sta = op.sta || null; let zr = ''; // zr: co teraz dziala (dla statystyk, staty.js)
+  const ev = [], zd = o => { if (sta) { if (zr && ZE_ZR.has(o.t)) o.z = zr; sta.ev(o); } if (API.film) o.m = w.migawka(); ev.push(o); }; w.ev = () => ev.splice(0);
   const zywe = () => w.w.map((e, i) => i).filter(i => w.w[i].hp > 0), J = (kto, i) => kto === 'g' ? w.g : w.w[i];
   w.zywe = zywe; w.celuj = i => { if (w.w[i] && w.w[i].hp > 0) w.cel = i; };
   const stan = (kto, q, v, i = w.cel) => { const u = J(kto, i); if (!v || u.hp <= 0) return; u[q] += v; zd({ t: 'stan', kto, i, s: q, v }); };
@@ -626,7 +628,7 @@ function Walka(s, wr, op = {}) {
   const bij = (kto, v, rodz = '', i = w.cel, dod) => {
     const c = J(kto, i); if (c.hp <= 0) return 0; const przed = c.hp; let x = v;
     if (!rodz && !(dod && dod.prz)) for (const q of ['b', 'pa']) { const z = Math.min(c[q], x); c[q] -= z; x -= z; }
-    c.hp = Math.max(0, c.hp - x); zd({ t: 'cios', kto, i, v: x, blok: x === 0 && v > 0, rodz, ...dod }); x = Math.min(x, przed); // zwraca, ile zycia naprawde ubylo
+    c.hp = Math.max(0, c.hp - x); zd({ t: 'cios', kto, i, v: x, sur: v, rz: Math.min(x, przed), blok: x === 0 && v > 0, rodz, ...dod }); x = Math.min(x, przed); // zwraca, ile zycia naprawde ubylo
     if (kto === 'e' && (rodz === 'og' || rodz === 'kw')) w.licznik[rodz] += x;
     if (c.hp) return x; if (kto === 'g') { w.koniec = w.koniec || 'przegrana'; return x; }
     zd({ t: 'pada', i }); if (w.cel === i && zywe().length) w.cel = zywe()[0]; wyzwol('pada'); return x; };
@@ -650,10 +652,11 @@ function Walka(s, wr, op = {}) {
   const zaciag = (k, z, te) => {
     while (w.zal.length >= ZALOGA_MAX + L('zalM')) zejdz(0); if (w.koniec) return; z = { ...z }; const p = L('zalP') + (kl === 'her' ? s.lvl / 8 | 0 : 0); for (const q of ['d', 'b', 'h']) if (z[q]) z[q] += p;
     w.zal.push({ k, te, ...z }); w.licznik.zal++; zd({ t: 'zaciag', k }); wyzwol('zaciag'); };
-  const wyzwol = h => { if (gleb > 2 || w.koniec) return; gleb++; for (const [q, e] of M.gdy) if (q === h && zywe().length) efekt(e); for (const m of w.moce.slice()) if (m.h === h && zywe().length) { zd({ t: 'moc', k: m.k }); efekt(m.e); } gleb--; };
+  const wyzwol = h => { if (gleb > 2 || w.koniec) return; gleb++; for (const [q, e] of M.gdy) if (q === h && zywe().length) efekt(e, { z: '!zestaw' }); for (const m of w.moce.slice()) if (m.h === h && zywe().length) { zd({ t: 'moc', k: m.k }); efekt(m.e, { z: '@' + m.k }); } gleb--; };
   const wypatrz = r => { const l = Object.keys(KARTY).filter(k => { const z = KARTY[k].z; return (!z || z[0] !== 'tok' && z[0] !== 'tr' && z[0] !== 'wo') && dozw(s, k) && (r === '*' || KARTY[k].r === r); }).map(k => [Math.random() * (1 + .4 * KARTY[k].q), k]).sort((a, b) => b[0] - a[0]).slice(0, 3).map(x => x[1]); w.wybory.push(l); };
   /* jedyny interpreter efektow. c: karta (liczby sa juz policzone przez licz), bez niej efekt jest surowy; D obrazenia na kazdego wroga */
-  const efekt = (o, { c = null, D = null, cel0 = w.cel, zal = null } = {}) => {
+  const efekt = (o, q = {}) => { const p = zr; zr = q.z || (q.c ? q.c.k : q.zal ? '@' + q.zal : '!inne'); try { efektW(o, q); } finally { zr = p; } };
+  const efektW = (o, { c = null, D = null, cel0 = w.cel, zal = null } = {}) => {
     if (w.koniec) return; const p = c ? 0 : 1, dod = zal ? { zal } : c ? null : { kl: 1 }, kto = () => o.all ? zywe() : [o.rs ? los(zywe()) : w.w[cel0].hp > 0 ? cel0 : w.cel];
     if (o.kr) { const v = Math.min(o.kr, w.g.hp - 1); if (v) bij('g', v, 'kr'); wyzwol('krew'); } if (o.ofi && w.zal.length) zejdz(0);
     let wys = 0;
@@ -678,9 +681,9 @@ function Walka(s, wr, op = {}) {
   w.graj = (i, cel) => {
     const c = w.reka[i]; if (!c || w.koniec || w.wybor) return false; const K = KARTY[c.k], cena = w.koszt(c); if (cena > w.en) return false;
     if (cel !== undefined) w.celuj(cel);
-    const o = w.licz(c), war = w.warunki(c), cel0 = w.cel, D = w.w.map((e, i) => o.d ? w.licz(c, i).d : 0), q = w.licznik;
+    if (sta) sta.reka(w.reka); const o = w.licz(c), war = w.warunki(c), cel0 = w.cel, okol = sta && { x2: w.x2, wy: w.e.wy, na: w.e.na, og: w.e.og, kw: w.e.kw, b: w.g.b, si: w.g.si, st: w.g.st, n: w.zagrane }, D = w.w.map((e, i) => o.d ? w.licz(c, i).d : 0), q = w.licznik;
     w.en -= cena; if (K.k !== 'X') w.tan = 0; w.reka.splice(i, 1); w.zagrane++; w.rodT.push(K.r); q.rody[K.r] = (q.rody[K.r] || 0) + 1; if (K.k > 5) q.drogie++; for (const x of war) if (x in q) q[x]++;
-    zd({ t: 'karta', k: c.k, atak: K.typ === 'atak' || !!o.d, all: o.all }); for (const x of war) zd({ t: 'slowo', q: x }); efekt(o, { c, D, cel0 });
+    zd({ t: 'karta', k: c.k, ...sta && { u: c.u, c: okol }, atak: K.typ === 'atak' || !!o.d, all: o.all }); for (const x of war) zd({ t: 'slowo', q: x }); efekt(o, { c, D, cel0 });
     if (!w.koniec && zywe().length) {
       wyzwol('karta'); wyzwol('r:' + K.r); for (const h of new Set(M.gdy.map(x => x[0]).filter(h => h.startsWith('co:')))) if (w.zagrane % +h.slice(3) === 0) { zd({ t: 'klasa', v: +h.slice(3) }); wyzwol(h); }
       if (K.k > 5) wyzwol('droga'); if (!cena) wyzwol('zero'); if (war.includes('co')) wyzwol('kombo'); }
@@ -689,12 +692,12 @@ function Walka(s, wr, op = {}) {
   };
   w.wybierz = j => { const l = w.wybory.shift(); if (!l) return false; zeton(l[j] || l[0]); zd({ t: 'dobrane', v: 1 }); return true; };
   w.mozeUm = () => !!um && !w.um && !w.koniec && !w.wybor && w.en > 0;
-  w.umiej = cel => { if (!w.mozeUm()) return false; if (cel !== undefined) w.celuj(cel); w.um = 1; w.en--; zd({ t: 'umie', k: kl }); const e = um.e(um.v[umPoz(s)]); if (e.b) e.b += s.garda + L('garda'); efekt(e); if (zywe().length) wyzwol('umiej'); sprzatnij(); return true; };
+  w.umiej = cel => { if (!w.mozeUm()) return false; if (cel !== undefined) w.celuj(cel); w.um = 1; w.en--; zd({ t: 'umie', k: kl }); const e = um.e(um.v[umPoz(s)]); if (e.b) e.b += s.garda + L('garda'); efekt(e, { z: '!um' }); if (zywe().length) wyzwol('umiej'); sprzatnij(); return true; };
   // bron kapitana: raz na ture za darmo
   w.mozeBron = () => !!w.bron && !w.bronU && !w.koniec && !w.wybor;
   w.silaB = (e = w.e) => { if (!w.bron) return 0; let d = w.bron.d + s.sila + L('sila') + w.g.si; if (w.g.st) d = Math.floor(d * .75); if (e.wy) d = Math.floor(d * 1.5); return d; };
   w.tnij = cel => {
-    if (!w.mozeBron()) return false; if (cel !== undefined) w.celuj(cel); const i = w.cel, e = w.e, k = w.bron.k; w.bronU = 1; w.licznik.bron++; zd({ t: 'ciosB', k }); bij('e', namierz(w.silaB(), e), '', i, { bro: 1 });
+    if (!w.mozeBron()) return false; if (cel !== undefined) w.celuj(cel); const i = w.cel, e = w.e, k = w.bron.k; w.bronU = 1; w.licznik.bron++; zd({ t: 'ciosB', k }); zr = '@' + k; bij('e', namierz(w.silaB(), e), '', i, { bro: 1 }); zr = '';
     if (e.kl && e.hp) bij('g', e.kl, 'kl'); if (--w.bron.n <= 0) { w.bron = null; zd({ t: 'peka' }); } if (zywe().length) wyzwol('bron'); sprzatnij(); return true; };
   w.zapas = () => Math.min(RUM.zapas + L('zapas'), w.en);
   const ruchy = () => { // ruch wszystkich wrogow; przy starcie z drugiej reki wrog uderza pierwszy
@@ -716,7 +719,7 @@ function Walka(s, wr, op = {}) {
     const brak = dob(w.tura === 1 ? (w.mull ? (w.drugi ? 4 : 3) : DOBOR.start) + L('dob0') + (s.b.plac > 3 ? 1 : 0) : DOBOR.co + L('dobT')); for (let i = 0; i < Math.min(2, brak); i++) zeton('piesc'); if (brak) zd({ t: 'pusto' }); if (w.tura === 1) wyzwol('start'); wyzwol('tura'); if (w.tura > 1) sprzatnij(); };
   const dotrwal = () => { if (mis !== 'przetrwaj' || w.tura < w.ileT || w.koniec) return false; w.koniec = 'wygrana'; return true; };
   w.tura_wroga = () => {
-    if (w.koniec) return; while (w.wybor) w.wybierz(0); w.odl = w.zapas(); w.en -= w.odl; if (w.odl) { zd({ t: 'rozped', v: w.odl }); wyzwol('toast'); }
+    if (w.koniec) return; if (sta) sta.reka(w.reka); while (w.wybor) w.wybierz(0); w.odl = w.zapas(); w.en -= w.odl; if (w.odl) { zd({ t: 'rozped', v: w.odl }); wyzwol('toast'); }
     w.reka = w.reka.filter(c => c.k !== 'piesc' && !c.ec); // piesci i echa nie odklada sie na pozniej
     dzialaj(); if (sprzatnij()) { if (!w.koniec) dotrwal() || start(); return; } // nowa fala nie atakuje w turze, w ktorej wchodzi
     obca = 1; if (w.g.og) { bij('g', w.g.og, 'og'); w.g.og = Math.max(0, w.g.og - 2); if (w.koniec) return; } if (w.g.st) w.g.st--;

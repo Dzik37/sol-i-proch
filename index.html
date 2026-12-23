@@ -78,6 +78,7 @@
 <script src="obrazki.js"></script>
 <script src="karty.js"></script>
 <script src="dane.js"></script>
+<script src="staty.js"></script>
 <script src="silnik.js"></script>
 <script src="bitwa.js"></script>
 <script src="animacje.js"></script>
@@ -87,6 +88,9 @@
 <script src="rywale.js"></script>
 <script src="konfig.js"></script>
 <script src="chmura.js"></script>
-<script>if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude|anthropic/.test(location.hostname)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude|anthropic/.test(location.hostname)) addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => {
+  /* otwarta gra sama sprawdza, czy jest nowa wersja; ui.js wczyta ja, gdy gracz spokojnie stoi na wyspie */
+  const stara = !!navigator.serviceWorker.controller; let ost = Date.now(); const spr = () => { if (!document.hidden && Date.now() - ost > 6e5) { ost = Date.now(); r.update().catch(() => {}); } };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (stara) window.NOWA_WERSJA = 1; }); setInterval(spr, 6e4); document.addEventListener('visibilitychange', spr); }).catch(() => {}));</script>
 </body>
 </html>

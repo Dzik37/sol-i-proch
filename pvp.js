@@ -43,7 +43,8 @@ function wymien(st, kto, ids = []) { const x = st[kto]; if (st.wyg || st.kto !==
 const PM = ['hp', 'b', 'pa', 'un', 'si', 'og', 'kw', 'na', 'st', 'wy', 'kol', 'ogl', 'x2', 'tan', 'zost', 'en', 'enMax'];
 const mig = x => [...PM.map(k => x[k]), x.reka.length, x.zal.map(z => [z.k, z.d || z.b || z.h || z.pa || z.og || z.kw || 0]), x.moce.map(m => m.k), x.bron && [x.bron.k, x.bron.d, x.bron.n], x.bronU, x.um];
 const odczyt = (m, p, max) => ({ ...Object.fromEntries(PM.map((k, i) => [k, m[i]])), p, max, ile: m[PM.length], zal: m[PM.length + 1], moce: m[PM.length + 2].map(k => ({ k })), bron: m[PM.length + 3] && { k: m[PM.length + 3][0], d: m[PM.length + 3][1], n: m[PM.length + 3][2] }, bronU: m[PM.length + 4], um: m[PM.length + 5] });
-const zd = (st, o) => st.ev.push({ ...o, m: { A: mig(st.A), B: mig(st.B) } });
+let zr = ''; const ZE_ZR = new Set(['cios', 'stan', 'oslona', 'lecz']); // zrodlo zdarzenia dla statystyk (staty.js)
+const zd = (st, o) => st.ev.push({ ...o, ...zr && ZE_ZR.has(o.t) && { z: zr }, m: { A: mig(st.A), B: mig(st.B) } });
 const zeton = (x, k, u = 0, d) => { if (x.reka.length < DOBOR.max) x.reka.push({ id: x.nid--, k, u, ...d }); };
 const dob = (x, n) => { let brak = 0; while (n-- > 0 && x.reka.length < DOBOR.max) { if (x.stos.length) x.reka.push(x.stos.pop()); else brak++; } return brak; };
 const koszt = (x, c) => { const k = KARTY[c.k].k; return k === 'X' ? Math.max(1, x.en) : Math.max(0, k - x.tan); };
@@ -69,7 +70,7 @@ function bij(st, kto, v, rodz = '', dod = {}) {
   const c = st[kto]; if (c.hp <= 0 || st.wyg) return 0; let x = v;
   if (!rodz && c.un) { c.un--; zd(st, { t: 'unik', kto }); return 0; }
   if (!rodz && !dod.prz) for (const q of ['b', 'pa']) { const z = Math.min(c[q], x); c[q] -= z; x -= z; }
-  const przed = c.hp; c.hp = Math.max(0, c.hp - x); zd(st, { t: 'cios', kto, v: x, blok: x === 0 && v > 0, rodz, ...dod });
+  const przed = c.hp; c.hp = Math.max(0, c.hp - x); zd(st, { t: 'cios', kto, v: x, sur: v, rz: Math.min(x, przed), blok: x === 0 && v > 0, rodz, ...dod });
   if (rodz === '' && x > 0) wyzwol(st, kto, 'cios');
   if (c.hp <= 0) { st.wyg = inny(kto); zd(st, { t: 'pada', kto }); } return Math.min(x, przed);
 }
@@ -79,8 +80,8 @@ const lecz = (st, kto, v) => { const x = st[kto], h = Math.min(v, x.max - x.hp);
 
 function wyzwol(st, kto, h, gl = 0) {
   const x = st[kto]; if (gl > 2 || st.wyg) return;
-  for (const [q, e] of x.p.gdy) if (q === h) efekt(st, kto, e, { gl: gl + 1 });
-  for (const m of x.moce.slice()) if (m.h === h) { zd(st, { t: 'moc', kto, k: m.k }); efekt(st, kto, m.e, { gl: gl + 1 }); }
+  for (const [q, e] of x.p.gdy) if (q === h) efekt(st, kto, e, { gl: gl + 1, z: '!zestaw' });
+  for (const m of x.moce.slice()) if (m.h === h) { zd(st, { t: 'moc', kto, k: m.k }); efekt(st, kto, m.e, { gl: gl + 1, z: '@' + m.k }); }
 }
 function dzialaj(st, kto, od = 0) { const x = st[kto]; for (let j = od; j < x.zal.length && !st.wyg; j++) { const { k, te, ...z } = x.zal[j]; zd(st, { t: 'zaloga', kto, j, k }); efekt(st, kto, z, { zal: k }); } }
 function zejdz(st, kto, j) { const x = st[kto], z = x.zal.splice(j, 1)[0]; zd(st, { t: 'schodzi', kto, k: z.k }); if (z.te) efekt(st, kto, z.te, { zal: z.k }); }
@@ -89,7 +90,8 @@ function zaciag(st, kto, k, z, te) {
   x.zal.push({ k, te, ...z }); zd(st, { t: 'zaciag', kto, k }); wyzwol(st, kto, 'zaciag'); }
 
 /* jedyny interpreter efektow w pojedynku; c: karta (liczby z licz), bez niej efekt surowy (moc, zaloga, umiejetnosc) */
-function efekt(st, kto, o, { c = null, zal = null, gl = 0 } = {}) {
+function efekt(st, kto, o, q = {}) { const p = zr; zr = q.z || (q.c ? q.c.k : q.zal ? '@' + q.zal : '!inne'); try { efektW(st, kto, o, q); } finally { zr = p; } }
+function efektW(st, kto, o, { c = null, zal = null, gl = 0 } = {}) {
   if (st.wyg) return; const x = st[kto], ty = inny(kto), y = st[ty], surowy = !c;
   if (surowy) { o = { ...o }; if (o.og) o.og += x.p.ogP; if (o.kw) o.kw += x.p.kwP; if (o.d && !zal) o.d += x.p.sila + x.si; }
   if (o.kr) { const v = Math.min(o.kr, x.hp - 1); if (v > 0) bij(st, kto, v, 'kr'); wyzwol(st, kto, 'krew', gl); } if (o.ofi && x.zal.length) zejdz(st, kto, 0);
@@ -142,9 +144,9 @@ function koniec(st, kto, bezRuchu) {
 }
 function graj(st, kto, i) {
   const x = st[kto]; if (st.wyg || st.kto !== kto) return false; const c = x.reka[i]; if (!c) return false; const K = KARTY[c.k], cena = koszt(x, c); if (cena > x.en) return false;
-  const o = licz(st, kto, c), war = warunki(x, c);
+  const o = licz(st, kto, c), war = warunki(x, c), y = st[inny(kto)], okol = { x2: x.x2, wy: y.wy, na: y.na, og: y.og, kw: y.kw, b: x.b, si: x.si, st: x.st, n: x.zagrane };
   x.en -= cena; if (K.k !== 'X') x.tan = 0; x.reka.splice(i, 1); x.zagrane++; x.rodT.push(K.r);
-  zd(st, { t: 'karta', kto, k: c.k, u: c.u, atak: K.typ === 'atak' || !!o.d, o: { ...o } }); for (const q of war) zd(st, { t: 'slowo', kto, q });
+  zd(st, { t: 'karta', kto, k: c.k, u: c.u, c: okol, atak: K.typ === 'atak' || !!o.d, o: { ...o } }); for (const q of war) zd(st, { t: 'slowo', kto, q });
   efekt(st, kto, o, { c });
   if (!st.wyg) { wyzwol(st, kto, 'karta'); wyzwol(st, kto, 'r:' + K.r); if (K.k > 5) wyzwol(st, kto, 'droga'); if (!cena) wyzwol(st, kto, 'zero'); if (war.includes('co')) wyzwol(st, kto, 'kombo'); }
   if (o.moc) { x.moce.push({ k: c.k, h: o.moc[0], e: o.moc[1] }); zd(st, { t: 'moc', kto, k: c.k }); }
@@ -152,12 +154,12 @@ function graj(st, kto, i) {
   return true;
 }
 const mozeUm = (st, kto) => { const x = st[kto]; return !st.wyg && st.kto === kto && !x.um && x.en > 0 && !!S.UMIEJ[x.p.kl]; };
-function umiej(st, kto) { if (!mozeUm(st, kto)) return false; const x = st[kto]; x.um = 1; x.en--; zd(st, { t: 'umie', kto, k: x.p.kl }); const e = S.UMIEJ[x.p.kl].e(x.p.umV); if (e.b) e.b += x.p.garda; efekt(st, kto, e); if (!st.wyg) wyzwol(st, kto, 'umiej'); return true; }
+function umiej(st, kto) { if (!mozeUm(st, kto)) return false; const x = st[kto]; x.um = 1; x.en--; zd(st, { t: 'umie', kto, k: x.p.kl }); const e = S.UMIEJ[x.p.kl].e(x.p.umV); if (e.b) e.b += x.p.garda; efekt(st, kto, e, { z: '!um' }); if (!st.wyg) wyzwol(st, kto, 'umiej'); return true; }
 const mozeBron = (st, kto) => { const x = st[kto]; return !st.wyg && st.kto === kto && !!x.bron && !x.bronU; };
 function tnij(st, kto) {
   if (!mozeBron(st, kto)) return false; const x = st[kto], ty = inny(kto), y = st[ty]; x.bronU = 1; zd(st, { t: 'ciosB', kto, k: x.bron.k });
   let d = x.bron.d + x.p.sila + x.si; if (x.st) d = Math.floor(d * .75); if (y.wy) d = Math.floor(d * 1.5); if (y.na) { y.na--; d += Math.min(15, d); }
-  bij(st, ty, d, '', { bro: 1 }); if (y.kol && !st.wyg) bij(st, kto, y.kol, 'kol'); if (--x.bron.n <= 0) { x.bron = null; zd(st, { t: 'peka', kto }); } if (!st.wyg) wyzwol(st, kto, 'bron'); return true; }
+  zr = '@' + x.bron.k; bij(st, ty, d, '', { bro: 1 }); zr = ''; if (y.kol && !st.wyg) bij(st, kto, y.kol, 'kol'); if (--x.bron.n <= 0) { x.bron = null; zd(st, { t: 'peka', kto }); } if (!st.wyg) wyzwol(st, kto, 'bron'); return true; }
 
 /* przeciwnik nie widzi cudzej reki i talii: do bazy idzie pelny stan, ale ekran pokazuje tylko liczby */
 const API = { podmien, wymien, migawka: x => odczyt(mig(x), x.p, x.max), odczyt, profil, nowy, graj, koniec, umiej, tnij, mozeUm, mozeBron, licz: (st, kto, c) => licz(st, kto, c), koszt: (st, kto, c) => koszt(st[kto], c), warunki: (st, kto, c) => warunki(st[kto], c), inny, KOPIA, MAX_TUR };

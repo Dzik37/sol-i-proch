@@ -15,7 +15,7 @@ const sp = (h, w) => h < 1 ? `${Math.max(1, Math.round(w / 60000))} min` : `${h}
 /* ---------- wizytowka w bazie: wyglad, talia, uklad wyspy; co 25 s znak, ze jestem w grze ---------- */
 function wizytowka() {
   const q = s(), kar = [...new Set(S.wTalii(q).map(c => c.k).filter(k => !['tok', 'tr', 'wo'].includes((S.KARTY[k].z || [])[0])))];
-  return { nick: (q.im || 'Kapitan').slice(0, 24), profil: P.profil(q, C.id(), q.im), baza: { uk: S.uklad(q), th: q.b.twierdza || 1, sty: q.sty || {}, lvl: q.lvl || 1, zas: { g: Math.floor(q.g), d: Math.floor(q.d), jed: Math.floor(q.jed || 0), wod: Math.floor(q.wod || 0) }, karty: kar } };
+  return { nick: (q.im || 'Kapitan').slice(0, 24), profil: P.profil(q, C.id(), q.im), baza: { uk: S.uklad(q), th: q.b.twierdza || 1, sty: q.sty || {}, lvl: q.lvl || 1, wer: window.WERSJA, zas: { g: Math.floor(q.g), d: Math.floor(q.d), jed: Math.floor(q.jed || 0), wod: Math.floor(q.wod || 0) }, karty: kar } };
 }
 let ostP = 0;
 async function puls(sila) {
@@ -28,10 +28,10 @@ setInterval(() => puls(), 25000); setTimeout(() => puls(1), 3000);
 
 /* ---------- najazdy na moja wyspe, gdy mnie nie bylo: odejmij lup i pokaz raport ---------- */
 async function rozlicz() {
-  const ja = C.id(), l = await pyt(`/rest/v1/najazdy?select=id,nick,procent,gw,lup,karta,created_at&obronca=eq.${ja}&rozliczony=eq.false&order=id`, { method: 'GET' }); if (!l || !l.length) return;
+  const ja = C.id(), l = await pyt(`/rest/v1/najazdy?select=id,nick,procent,gw,lup,karta,created_at,v:nagranie->>v&obronca=eq.${ja}&rozliczony=eq.false&order=id`, { method: 'GET' }); if (!l || !l.length) return;
   await C.zapytaj(`/rest/v1/najazdy?id=in.(${l.map(n => n.id).join(',')})&obronca=eq.${ja}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: '{"rozliczony":true}' });
   const q = s(); for (const n of l) for (const [k] of ZAS) q[k] = Math.max(0, (q[k] || 0) - ((n.lup || {})[k] || 0));
-  q.rapG = [...(q.rapG || []), ...l.map(n => ({ id: n.id, nick: n.nick, pr: n.procent, gw: n.gw, lup: n.lup || {}, karta: n.karta }))].slice(-8); zapisz(); raporty();
+  q.rapG = [...(q.rapG || []), ...l.map(n => ({ id: n.v ? n.id : 0, nick: n.nick, pr: n.procent, gw: n.gw, lup: n.lup || {}, karta: n.karta }))].slice(-8); zapisz(); raporty();
 }
 function raporty() {
   const q = s(); if (!q.rapG || !q.rapG.length || zajety() || U.ekran !== 'wyspa' || $('.tlo', N)) return; const l = q.rapG; q.rapG = []; zapisz(); U.wyspa(false); D.porazka();
@@ -48,7 +48,7 @@ async function dziennik() {
   arkD(`<p class="ryw-ld">Przeglądam dziennik…</p>${bot}`); const q = `&obronca=eq.${C.id()}&order=id.desc&limit=20`, pola = 'id,nick,procent,gw,lup,created_at';
   try { dzL = await pyt(`/rest/v1/najazdy?select=${pola},v:nagranie->>v${q}`); } catch (e) { try { dzL = await pyt(`/rest/v1/najazdy?select=${pola}${q}`); } catch (x) { if ($('.ryw-ld', N)) $('.ryw-ld', N).textContent = 'Brak połączenia. Najazdy graczy pokażę, gdy wróci internet.'; return; } }
   if (!$('.ryw-ld', N)) return; dzL = dzL || [];
-  arkD(dzL.map(n => `<div class="dzo"><b>${esc(n.nick)}<em class="${n.gw ? 'zle' : ''}">${n.gw ? 'Twierdza padła' : 'obroniona'}</em></b><small>${kiedy(czas(n.created_at))}, zniszczone ${+n.procent}%</small><small>Zabrał: ${lupH(n.lup || {})}</small>${n.v ? `<button class="btn ml" data-a="obejrzyj" data-i="${n.id}">${ik('oko')} Powtórka</button>` : ''}</div>`).join('') + bot || '<p>Nikt jeszcze nie najechał Twojej wyspy.</p>');
+  arkD(dzL.map(n => `<div class="dzo"><b>${esc(n.nick)}<em class="${n.gw ? 'zle' : ''}">${n.gw ? 'Twierdza padła' : 'obroniona'}</em></b><small>${kiedy(czas(n.created_at))}, zniszczone ${+n.procent}%</small><small>Zabrał: ${lupH(n.lup || {})}</small>${n.v ? `<button class="btn ml" data-a="obejrzyj" data-i="${n.id}">${ik('oko')} Powtórka</button>` : '<small>Bez nagrania: to stary najazd albo napastnik nie miał jeszcze nowej wersji gry.</small>'}</div>`).join('') + bot || '<p>Nikt jeszcze nie najechał Twojej wyspy.</p>');
 }
 async function obejrzyj(id) {
   tost('Wczytuję powtórkę…'); let r; try { r = (await pyt(`/rest/v1/najazdy?select=nick,nagranie&id=eq.${+id}`))[0]; } catch (e) { return tost('Nie udało się wczytać powtórki'); }
@@ -128,7 +128,7 @@ const { AN } = U.WK, WK = U.WK, KAP = POZ.w_e, ty = () => P.inny(PV.ja), moja = 
 const facada = () => { const x = () => PV.st[PV.ja]; return { pvp: { zagraj, umiej, bron, koniec: koniecT }, get reka() { return x().reka; }, get stos() { return x().stos; }, get odrz() { return x().odrz; }, get en() { return x().en; }, get zal() { return x().zal; }, get moce() { return x().moce; }, get bron() { return x().bron; }, get um() { return x().um; }, get koniec() { return !!PV.st.wyg; }, M: {}, cel: 0, mull: false, wybor: null, w: [], celuj() {}, zywe: () => [0],
   licz: c => P.licz(PV.st, PV.ja, c), koszt: c => P.koszt(PV.st, PV.ja, c), warunki: c => P.warunki(PV.st, PV.ja, c), mozeUm: () => P.mozeUm(PV.st, PV.ja), mozeBron: () => P.mozeBron(PV.st, PV.ja), silaB: () => x().bron.d + x().p.sila + x().si }; };
 function start(d) {
-  PV = { ...d, kol: Promise.resolve(), gra: Promise.resolve(), zm: T(), widz: d.st.n || 0 }; const q = PV, pocz = (d.st.ev || []).filter(e => (e.n || 0) > 1); // rywal mogl juz zagrac, zanim wczytalem stol
+  PV = { ...d, sta: STATY.Licznik(e => e.kto !== d.ja, e => e.kto === d.ja), kol: Promise.resolve(), gra: Promise.resolve(), zm: T(), widz: d.st.n || 0 }; const q = PV, pocz = (d.st.ev || []).filter(e => (e.n || 0) > 1); /* rywal mogl juz zagrac, zanim wczytalem stol */ pocz.forEach(PV.sta.ev);
   zamknij(); U.ekran = 'pvp'; WK.ma(facada()); WK.blok = true; ekran(); petla(); D.wygrana();
   q.gra = (async () => { await wejscie(q); if (PV !== q) return; if (PV.st[PV.ja].mul) await wymiana(q); await zagrane(q, pocz); })(); q.gra.then(() => PV === q && gotowe());
 }
@@ -177,7 +177,7 @@ function gotowe() {
 
 /* ---------- moje ruchy ---------- */
 function ruch(f) { // policz i wyslij; zwraca nowe zdarzenia albo null
-  const q = PV; if (!q || q.kon || !moja()) return null; const st = q.st, k = st.ev.length; if (!f(st)) return null; const nowe = st.ev.slice(k);
+  const q = PV; if (!q || q.kon || !moja()) return null; const st = q.st, k = st.ev.length; q.sta.reka(st[q.ja].reka); if (!f(st)) return null; const nowe = st.ev.slice(k); nowe.forEach(q.sta.ev);
   st.n = (st.n || 0) + 1; for (const e of nowe) e.n = st.n; if (st.ev.length > 80) st.ev = st.ev.slice(-80); q.widz = st.n; q.zm = T(); wyslij(); return nowe; }
 async function odegraj(ev, lot) { const q = PV; WK.blok = true; WK.sel = -1; q.gra = q.gra.then(async () => { if (lot) await lot; if (PV !== q) return; if (moja()) reka(); await zagrane(q, ev); }).catch(() => {}); await q.gra; if (PV === q) gotowe(); }
 async function zagraj(i, P0) {
@@ -195,7 +195,7 @@ async function petla() { // co chwile pytam tylko o numer ruchu; caly stan pobie
   const q = PV; let ost = q.wer; while (PV === q && !q.kon) {
     await spij(moja() ? 2500 : 1000); if (PV !== q || q.kon) return; if (document.hidden) continue; if (moja() && T() - q.zm > 60000 && q.ponag !== q.st.tura) { q.ponag = q.st.tura; tost('Pospiesz się! Zostało 30 sekund'); }
     let p; try { p = (await pyt(`/rest/v1/pojedynki?select=stan,wer,wygral&id=eq.${q.pid}`, { method: 'GET' }))[0]; if (p && p.wer !== ost && !(moja() && p.stan === 'trwa')) { const w = p.wer, r = (await pyt(`/rest/v1/pojedynki?select=st,wer&id=eq.${q.pid}`))[0]; if (r) { p.st = r.st; p.wer = r.wer; ost = w; } } } catch (e) { continue; } if (PV !== q || !p) continue;
-    if (p.st && (p.st.n || 0) > (q.st.n || 0)) { const nowe = (p.st.ev || []).filter(e => e.n > q.widz), mul = !!q.mulI && p.st.kto !== q.ja; q.st = p.st; q.wer = p.wer; q.widz = p.st.n; q.zm = T(); q.odtw = 1; WK.blok = true; WK.sel = -1; WK.podgZ();
+    if (p.st && (p.st.n || 0) > (q.st.n || 0)) { const nowe = (p.st.ev || []).filter(e => e.n > q.widz), mul = !!q.mulI && p.st.kto !== q.ja; nowe.forEach(q.sta.ev); q.st = p.st; q.wer = p.wer; q.widz = p.st.n; q.zm = T(); q.odtw = 1; WK.blok = true; WK.sel = -1; WK.podgZ();
       if (mul && q.st[q.ja].mul) P.podmien(q.st[q.ja], q.mulI); // moja wymiana zapisze sie w bazie dopiero w mojej turze
       q.gra = q.gra.then(() => zagrane(q, nowe)).catch(() => {}); const g = q.gra; g.then(() => { if (PV === q && q.gra === g) gotowe(); }); }
     else if (!moja()) czekaT();
@@ -209,6 +209,7 @@ async function koniec(p) {
   const q = PV; if (!q || q.kon) return; q.kon = 1; await q.gra.catch(() => {}); await Promise.race([q.kol.catch(() => {}), spij(6000)]); if (PV !== q) return; WK.blok = true;
   const wyg = q.st.wyg ? q.st.wyg === q.ja : !!(p && p.wygral === C.id()), o = q.st[P.inny(q.ja)].p, s0 = s(), n = esc(o.nick), wo = q.st.ev.some(e => e.t === 'walkower'), padl = q.st[wyg ? P.inny(q.ja) : q.ja].hp <= 0;
   let zl = 0; s0.pvpW = s0.pvpW || []; if (wyg && !s0.pvpW.includes(q.pid)) { zl = 40 + 8 * Math.min(30, +o.lvl || 1); s0.g += zl; s0.pvpW = [...s0.pvpW, q.pid].slice(-30); S.dodajXp(s0, 15); zapisz(); }
+  STATY.wyslij(STATY.wiersz(q.sta, { tryb: 'pvp', kl: s0.kl, lvl: s0.lvl, wr: [o.kl], wrl: +o.lvl || 1, wyn: wyg ? 'wygrana' : 'przegrana', jak: q.pod || !padl ? 'poddanie' : '', tur: q.st[q.ja].tury, talia: q.st[q.ja].p.talia.map(c => STATY.klucz(c.k, c.u)).slice(0, 60) }));
   wyg ? D.wygrana() : D.porazka(); if (!q.pod) await spij(padl ? 700 : 200); if (PV !== q) return; const l = padl && q.ost; WK.blok = false; // blokada zatrzymalaby tez przyciski ekranu wyniku
   arkusz(`<div class="pvp-kon ${wyg ? 'wyg' : ''}"><h2>${wyg ? 'Zwycięstwo!' : 'Porażka'}</h2><p>${wyg ? wo ? `${n} nie wrócił do walki.` : padl ? `${n} pada na deski!` : `${n} się poddaje.` : q.pod ? 'Opuszczasz banderę.' : wo ? 'Zabrakło czasu na ruch.' : padl ? `${n} był tym razem lepszy.` : `Wygrywa ${n}.`} Puchary: ${wyg ? '+30' : '−10'}.</p>
     ${l ? `<div class="pvp-osk">${l.k ? karta({ k: l.k, u: l.u }, l.o, 'disabled') : ''}<div><small>${l.kto === q.ja ? 'Twój ostatni ruch' : 'Ostatni ruch rywala'}</small><b>${l.n}</b>${l.sk && l.sk.length ? `<ul>${l.sk.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}</div></div>` : ''}${zl ? `<div class="da"><b>Nagroda</b>${ik('g')} ${zl} złota, +15 doświadczenia</div>` : ''}<div class="rz"><button class="btn sz" data-a="pvpRyw">Rywale</button><button class="btn" data-a="pvpWyj">Na wyspę</button></div></div>`, { sr: true, twardy: true });
