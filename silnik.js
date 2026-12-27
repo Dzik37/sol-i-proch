@@ -5,18 +5,18 @@ const KOPIA = o => JSON.parse(JSON.stringify(o));
 
 /* dane: karty.js (karty) i dane.js (rody, slowa kluczowe, talizmany, pamiatki, zlecenia) */
 const W_NODE = typeof module !== 'undefined', KARTY = W_NODE ? require('./karty.js') : root.KARTY, DANE = W_NODE ? require('./dane.js') : root.DANE;
-const { RUM, RODY, RZAD, CECHY, TALIZMANY, PAMIATKI, KLATWY, SLAWA, slawaDo, ZLECENIA, ZLEC_NAG, SKRZYNIE, PASAT, ile } = DANE;
+const { RUM, RODY, RZAD, CECHY, TALIZMANY, PAMIATKI, KLATWY, SLAWA, slawaDo, ZLECENIA, ZLEC_NAG, SKRZYNIE, PASAT, DUET_ILE, DUETY, KAP_ILE, KAPRODY, ZGRANA, HASLO, opisE, opisM, ile } = DANE;
 /* klasy: cecha dziala zawsze, karty dochodza z poziomem kapitana */
 const KLASY = {
-  ogn: { n: 'Ogniomistrz', i: 'oddech', o: 'Podpala całe załogi i patrzy, jak się kopcą.', c: 'Ogień na wrogach słabnie o 1 na turę, a nie o 2', st: ['iskra', 'oddech', 'krzesiwo', 'krzesiwo'] },
-  abd: { n: 'Abordażysta', i: 'szable', o: 'Dużo tanich kart i szybkie ciosy.', c: 'Co trzecia karta w turze zadaje celowi dodatkowe 6', st: ['noz', 'szable', 'sztylet', 'sztylet'] },
+  ogn: { n: 'Ogniomistrz', i: 'oddech', o: 'Podpala całe załogi i patrzy, jak się kopcą.', c: 'Ogień na wrogach słabnie o 1 na turę, a nie o 2. Płonący wrogowie biją o 15% słabiej', st: ['iskra', 'oddech', 'krzesiwo', 'krzesiwo'] },
+  abd: { n: 'Abordażysta', i: 'szable', o: 'Dużo tanich kart i szybkie ciosy.', c: 'Co trzecia karta w turze zadaje celowi dodatkowe 5', st: ['noz', 'szable', 'sztylet', 'sztylet'] },
   pan: { n: 'Pancernik', i: 'kolczatka', o: 'Chowa się za tarczą i bije jej ciężarem.', c: 'Połowa osłony, najwyżej 15, zostaje na następną turę', st: ['kolczatka', 'odwet', 'helm', 'pawez'] },
   her: { n: 'Herszt', i: 'malpka', o: 'Załoga walczy za niego co turę.', c: 'Zaczynasz z małpką, która co turę zadaje 2. Co 8 poziomów kapitana nowa załoga działa o 1 mocniej', st: ['malpka', 'tragarz', 'gwizdek', 'gwizdek'] }
 };
 /* umiejetnosc: raz na ture za 1 rum; od poziomu UM_POZIOM mocniejsza */
 const UM_POZIOM = 4;
 const UMIEJ = {
-  ogn: { n: 'Podpałka', i: 'iskra', v: [4, 6], e: v => ({ og: v }), o: v => `Nakłada ogień ${v} na wybranego wroga` },
+  ogn: { n: 'Podpałka', i: 'iskra', v: [5, 8], e: v => ({ og: v }), o: v => `Nakłada ogień ${v} na wybranego wroga` },
   abd: { n: 'Zza pasa', i: 'noz', v: [2, 3], e: v => ({ dn: v }), o: v => `Dostajesz do ręki ${v} noże. Nóż nic nie kosztuje i zadaje 3` },
   pan: { n: 'Cios tarczą', i: 'odwet', v: [4, 7], e: v => ({ d: v - 1, b: v }), o: v => `Dostajesz ${v} osłony i zadajesz ${v - 1} wybranemu wrogowi` },
   her: { n: 'Rozkaz', i: 'naprzod', v: [0, 4], e: v => ({ ro1: 1, b: v }), o: v => `Najnowszy członek załogi działa od razu${v ? `, a Ty dostajesz ${v} osłony` : ''}` }
@@ -40,7 +40,7 @@ const BUDYNKI = {
   skarbiec: { n: 'Skarbiec', o: 'Zarabia złoto, także gdy nie grasz, i powiększa łupy.', sek: 40, rece: 1,
     daje: ['', '5 złota na minutę', '10 złota na minutę', '15 złota na minutę i 30% więcej złota z rejsów', '20 złota na minutę', '25 złota na minutę'], koszt: [null, [40, 60, 0], [110, 120, 3], [240, 240, 8], [420, 460, 13], [800, 900, 22]] },
   tartak: { n: 'Tartak', o: 'Dostarcza drewno, także gdy nie grasz.', sek: 12, rece: 1,
-    daje: ['', '4 drewna na minutę', '8 drewna na minutę', '12 drewna na minutę', '16 drewna na minutę', '20 drewna na minutę'], koszt: [null, [40, 0, 0], [110, 50, 2], [240, 120, 6], [460, 240, 12], [900, 480, 20]] },
+    daje: ['', '6 drewna na minutę', '12 drewna na minutę', '18 drewna na minutę', '24 drewna na minutę', '30 drewna na minutę'], koszt: [null, [40, 0, 0], [110, 50, 2], [240, 120, 6], [460, 240, 12], [900, 480, 20]] },
   farma: { n: 'Farma', o: 'Karmi mieszkańców. Nadwyżka trafia do spiżarni i na wyprawy.', sek: 25, rece: 1, daje: ['', ...[30, 60, 100, 150, 220].map(v => `${v} jedzenia na godzinę`)], koszt: [null, [40, 45, 0], [110, 100, 1], [220, 190, 5], [420, 400, 10], [800, 780, 18]] },
   studnia: { n: 'Studnia', o: 'Daje wodę do picia. Bez niej nikt tu długo nie wytrzyma.', sek: 25, daje: ['', ...[36, 80, 140, 220, 330].map(v => `${v} wody na godzinę`)], koszt: [null, [35, 35, 0], [100, 80, 1], [200, 170, 4], [400, 360, 9], [760, 700, 16]] },
   magazyn: { n: 'Magazyn', o: 'Mieści więcej jedzenia i wody. Tartak i Skarbiec dłużej pracują bez odbierania.', sek: 45, od: 2, daje: ['', ...[200, 340, 560, 880, 1400].map((v, i) => `Miejsce na ${v} jedzenia i wody, zbiory większe o ${50 * (i + 1)}%`)], koszt: [null, [80, 110, 0], [150, 180, 2], [260, 300, 6], [480, 560, 11], [900, 1050, 20]] },
@@ -51,7 +51,7 @@ const BUDYNKI = {
   latarnia: { n: 'Latarnia', o: 'Prowadzi statek załogi bezpieczną drogą.', sek: 50, od: 3, daje: ['', ...[10, 20, 30, 40, 50].map(v => `Statek załogi traci na wyprawie o ${v}% mniej życia`)], koszt: [null, [150, 160, 4], [230, 240, 6], [370, 380, 10], [640, 660, 16], [1150, 1180, 26]] }
 };
 Object.assign(BUDYNKI, {
-  koszary: { n: 'Koszary', o: 'Szkolą ludzi do armii. Z armią podbijasz wrogie wyspy, a w domu pomaga Ci bronić się przed piratami.', sek: 45, od: 2, daje: ['', ...[12, 18, 26, 34, 44].map((v, i) => `Armia na ${v} miejsc${['. Majtek i Strzelec', '. Nowi: Osiłek i Bombiarz', '. Nowa: Medyczka', '. Nowy: Harpunnik', '. Nowy: Dobosz'][i]}`)], koszt: [null, [110, 110, 1], [220, 210, 5], [400, 380, 10], [720, 680, 16], [1300, 1200, 28]] },
+  koszary: { n: 'Koszary', o: 'Szkolą ludzi do armii. Z armią podbijasz wrogie wyspy, a w domu pomaga Ci bronić się przed piratami.', sek: 45, od: 1, daje: ['', ...[12, 18, 26, 34, 44].map((v, i) => `Armia na ${v} miejsc${['. Majtek i Strzelec', '. Nowi: Osiłek i Bombiarz', '. Nowa: Medyczka', '. Nowy: Harpunnik', '. Nowy: Dobosz'][i]}`)], koszt: [null, [70, 60, 0], [220, 210, 5], [400, 380, 10], [720, 680, 16], [1300, 1200, 28]] },
   straznica: { n: 'Strażnica', o: 'Wypatruje piratów. Pomaga w obronie i chroni skarbiec, a ogniskiem na szczycie zwabisz piratów, kiedy chcesz.', sek: 45, od: 2, daje: ['', ...[4, 8, 12, 16, 20].map((v, i) => `W obronie zaczynasz z ${v} osłony, a piraci kradną o ${12 * (i + 1)}% mniej`)], koszt: [null, [90, 100, 1], [170, 180, 4], [320, 330, 8], [600, 600, 14], [1100, 1100, 24]] },
   zwierzyniec: { n: 'Zwierzyniec', o: 'Oswaja morskie stwory. Szkoli je osobno, więc Koszary mogą w tym czasie pracować.', sek: 48, od: 2, daje: ['', ...[4, 7, 10, 14, 18].map((v, i) => `Armia większa o ${v} miejsc. ${['Nowy: Krab pancerny', 'Nowa: Małpa', 'Nowa: Papuga', 'Nowy: Żółw z armatą', 'Nowa: Ośmiornica'][i]}`)], koszt: [null, [150, 140, 2], [250, 230, 5], [440, 410, 11], [780, 730, 18], [1400, 1300, 30]] },
   warsztat: { n: 'Warsztat', o: 'Buduje machiny oblężnicze. Wolne i drogie, ale mury ich nie zatrzymają.', sek: 52, od: 3, daje: ['', ...[4, 7, 10, 14, 18].map((v, i) => `Armia większa o ${v} miejsc${['. Nowy: Taran', '. Nowe: Działo polowe', '. Nowy: Balon', '. Nowa: Wyrzutnia rakiet', ''][i]}`)], koszt: [null, [220, 240, 4], [330, 350, 8], [520, 540, 13], [860, 880, 20], [1500, 1500, 32]] },
@@ -65,7 +65,7 @@ const DOMY = ['dom1', 'dom2', 'dom3', 'dom4'], PRACA = ['tartak', 'skarbiec', 'f
 /* poziomy 6 i 7: koszt rosnie dalej, opis dopisany recznie */
 const DAJE67 = {
   twierdza: ['+60 życia', '+70 życia'], kuznia: ['Ulepszanie kart tańsze o 30 złota', 'Każdy atak zadaje 3 obrażenia więcej'], tawerna: ['Leczy 14 po walce', 'Leczy 16 po walce'], bateria: ['Ostrzał za 21', 'Ostrzał za 25'],
-  skarbiec: ['30 złota na minutę', '35 złota na minutę'], tartak: ['24 drewna na minutę', '28 drewna na minutę'], farma: ['300 jedzenia na godzinę', '400 jedzenia na godzinę'], studnia: ['450 wody na godzinę', '600 wody na godzinę'],
+  skarbiec: ['30 złota na minutę', '35 złota na minutę'], tartak: ['36 drewna na minutę', '42 drewna na minutę'], farma: ['300 jedzenia na godzinę', '400 jedzenia na godzinę'], studnia: ['450 wody na godzinę', '600 wody na godzinę'],
   magazyn: ['Miejsce na 2000 jedzenia i wody, zbiory większe o 300%', 'Miejsce na 2800 jedzenia i wody, zbiory większe o 350%'], rybacy: ['175 jedzenia na godzinę i perła co godzinę', '230 jedzenia na godzinę i perła co 50 minut'],
   stocznia: ['Załoga do 8 osób, ładownia 510, ulepszenia statku do 6', 'Załoga do 9 osób, ładownia 570, ulepszenia statku do 7'], plac: ['60% więcej doświadczenia', '70% więcej i 2 karty więcej na start walki'],
   wrozka: ['6 wymian na rejs', '7 wymian na rejs'], latarnia: ['Statek załogi traci na wyprawie o 60% mniej życia', 'Statek załogi traci na wyprawie o 70% mniej życia'],
@@ -73,6 +73,11 @@ const DAJE67 = {
   zwierzyniec: ['Armia większa o 22 miejsca', 'Armia większa o 26 miejsc'], warsztat: ['Armia większa o 22 miejsca', 'Armia większa o 26 miejsc']
 };
 for (const b in BUDYNKI) { const B = BUDYNKI[b]; if (B.koszt.length !== 6) continue; const k = B.koszt[5]; B.koszt.push(k.map(v => Math.round(v * 1.8 / 10) * 10), k.map(v => Math.round(v * 3.1 / 10) * 10)); B.daje.push(...(DAJE67[b] || ['Miejsce dla 15 osób', 'Miejsce dla 18 osób'])); if (B.lud) B.lud.push(45, 65); }
+/* placenie: zloto i drewno za budowy, zloto i bursztyn za karty, zloto za wojsko. Perly tylko na skroty (przyspieszanie), kufer admirala i chaty budowniczych.
+ DROZ: wyzsze poziomy kosztuja wiecej, bo dochod wyspy rosnie szybciej niz dawne ceny i zloto lezalo bez uzytku */
+const DROZ = [0, 1, 1.2, 1.8, 3, 4.5, 5.5, 6.5], okr = v => v < 1000 ? Math.round(v / 5) * 5 : v < 10000 ? Math.round(v / 50) * 50 : Math.round(v / 500) * 500;
+for (const b in BUDYNKI) if (!BUDYNKI[b].ci) BUDYNKI[b].koszt = BUDYNKI[b].koszt.map((k, l) => k && [okr(k[0] * DROZ[l]), okr(k[1] * DROZ[l]), 0]);
+BUDYNKI.twierdza.lud = [0, 0, 0, 4, 12, 24, 38, 55];
 
 const noweKarty = (b, l) => Object.values(KARTY).filter(k => k.z && k.z[0] === b && k.z[1] === l).map(k => k.n);
 function opisBud(b, l) { const n = noweKarty(b, l), d = BUDYNKI[b].daje[l]; return [n.length ? `${n.length > 1 ? 'Nowe karty' : 'Nowa karta'}: ${n.join(', ')}` : '', d].filter(Boolean).join('. '); }
@@ -186,6 +191,8 @@ const CELE = [
   { id: 'tartak', o: 'Zbuduj Tartak', t: s => s.b.tartak >= 1, n: [30, 20, 0] },
   { id: 'w1', o: 'Wygraj pierwszą walkę', t: s => s.stat.w >= 1, n: [40, 40, 0] },
   { id: 'dom1', o: 'Postaw pierwszy domek', t: s => s.b.dom1 >= 1, n: [40, 40, 0] },
+  { id: 'pod1', o: 'Napadnij na wrogą wyspę i zdobądź ją', t: s => podbite(s) >= 1, n: [80, 80, 2] },
+  { id: 'kosz', o: 'Zbuduj Koszary', t: s => s.b.koszary >= 1, n: [80, 60, 2] },
   { id: 'farma', o: 'Załóż Farmę, żeby było co jeść', t: s => s.b.farma >= 1, n: [35, 40, 0] },
   { id: 'studnia', o: 'Wykop Studnię', t: s => s.b.studnia >= 1, n: [50, 40, 1] },
   { id: 'kuznia', o: 'Zbuduj Kuźnię', t: s => s.b.kuznia >= 1, n: [40, 20, 1] },
@@ -197,8 +204,6 @@ const CELE = [
   { id: 'tw2', o: 'Rozbuduj Twierdzę do poziomu 2', t: s => s.b.twierdza >= 2, n: [80, 60, 2] },
   { id: 'kraw', o: 'Zbuduj Krawca i zmień wygląd kapitana', t: s => s.b.krawiec >= 1, n: [50, 40, 1] },
   { id: 'akad', o: 'Zbuduj Akademię', t: s => s.b.akademia >= 1, n: [60, 60, 2] },
-  { id: 'kosz', o: 'Zbuduj Koszary', t: s => s.b.koszary >= 1, n: [80, 60, 2] },
-  { id: 'pod1', o: 'Podbij pierwszą wrogą wyspę', t: s => podbite(s) >= 1, n: [80, 80, 2] },
   { id: 'zwie', o: 'Zbuduj Zwierzyniec', t: s => s.b.zwierzyniec >= 1, n: [100, 100, 3] },
   { id: 'ob1', o: 'Odeprzyj napad piratów', t: s => (s.stat.ob || 0) >= 1, n: [80, 80, 2] },
   { id: 'cies', o: 'Wybuduj chatę drugiemu budowniczemu', t: s => ileC(s) >= 2, n: [100, 100, 4] },
@@ -224,7 +229,7 @@ const podbite = s => Object.values(s.arch).filter(a => a.g > 0).length;
 function nowa() {
   let id = 1; const karty = [];
   for (const [k, n] of [['ciecie', 5], ['kotwica', 4], ['hak', 1]]) for (let i = 0; i < n; i++) karty.push({ id: id++, k, u: 0, t: 1 });
-  return migruj({ v: 1, g: 130, d: 90, p: 0, b: { twierdza: 1, kuznia: 0, tawerna: 0, bateria: 0, skarbiec: 0, tartak: 0 }, zb: { tartak: Date.now(), skarbiec: Date.now() },
+  return migruj({ v: 1, wer3: 1, g: 130, d: 90, p: 0, b: { twierdza: 1, kuznia: 0, tawerna: 0, bateria: 0, skarbiec: 0, tartak: 0 }, zb: { tartak: Date.now(), skarbiec: Date.now() },
     lvl: 1, xp: 0, pkt: 0, sila: 0, garda: 0, serce: 0, karty, nid: id, tal: [], noszone: [], max: 1, rejs: null, cel: 0, stat: { w: 0, b: 0, u: 0 }, glos: 1 });
 }
 const maxHp = (s, obr) => Math.max(10, 40 + 10 * s.b.twierdza + 6 * s.serce + (zasady(s, obr).hp || 0));
@@ -234,10 +239,10 @@ const stac = (s, k) => s.g >= k[0] && s.d >= k[1] && s.p >= k[2] && (s.bur || 0)
 function plac(s, k) { s.g -= k[0]; s.d -= k[1]; s.p -= k[2]; if (k[3]) s.bur -= k[3]; }
 /* ---------- osada: budowniczowie, mieszkancy, wyprawy ---------- */
 /* sekundy budowy: poziom 1 to chwila, 5 to prawie doba; mnozy je waga budynku (sek / 40) */
-const CZASY = [0, 40, 600, 4500, 18000, 50400, 86400, 129600], GODZ = 3600000;
+const CZASY = [0, 20, 300, 2700, 14400, 43200, 86400, 129600], GODZ = 3600000;
 const czasB = (b, l) => Math.round(CZASY[l] * BUDYNKI[b].sek / 40) * 1000;
 const perlyZa = ms => ms <= 15000 ? 0 : Math.max(1, Math.ceil(Math.pow(ms / 60000, .72) / 3.2)); // ostatnie sekundy gratis
-const JE = 6, PODATEK = 12, PODATEK_H = 4; // mieszkaniec: zjada i wypija na godzine, placi na godzine, sakiewka na tyle godzin
+const JE = 6, PODATEK = 7, PODATEK_H = 4; // mieszkaniec: zjada i wypija na godzine, placi na godzine, sakiewka na tyle godzin
 const wBud = (s, b) => s.bud.find(q => q.b === b), ileC = s => 1 + s.b.chata2 + s.b.chata3, wolniC = s => ileC(s) - s.bud.length, maxB = b => BUDYNKI[b].koszt.length - 1;
 const miejsca = s => DOMY.reduce((a, b) => a + [0, 2, 4, 6, 9, 12, 15, 18][s.b[b]], 0), poj = s => [80, 200, 340, 560, 880, 1400, 2000, 2800][s.b.magazyn];
 const zajeci = s => PRACA.reduce((a, b) => a + (s.pr[b] || 0), 0), naMorzu = s => s.wyp ? s.wyp.z : 0, wolniM = s => Math.max(0, s.lud - zajeci(s) - naMorzu(s));
@@ -258,7 +263,8 @@ function tik(s, teraz = Date.now()) {
   for (const q of s.bud.filter(q => q.do <= teraz).sort((a, b) => a.do - b.do)) { do_(q.do); skoncz(s, q, q.do); gotowe.push(q.b); }
   do_(teraz); API.wojsko && API.wojsko(s, teraz); napady(s, teraz); return gotowe;
 }
-function skoncz(s, q, t = Date.now()) { if (q.o) { const o = s.ob.find(x => x.i === q.o); if (o) o.l++; s.bud = s.bud.filter(x => x !== q); return; } if (s.zb[q.b] !== undefined) { if (s.b[q.b]) zbierz(s, q.b, t); s.zb[q.b] = t; } s.b[q.b]++; s.bud = s.bud.filter(x => x !== q); }
+function skoncz(s, q, t = Date.now()) { if (q.o) { const o = s.ob.find(x => x.i === q.o); if (o) o.l++; s.bud = s.bud.filter(x => x !== q); return; } if (s.zb[q.b] !== undefined) { if (s.b[q.b]) zbierz(s, q.b, t); s.zb[q.b] = t; } s.b[q.b]++; s.bud = s.bud.filter(x => x !== q);
+  if (q.b === 'koszary' && s.b.koszary === 1 && !s.och && s.woj) { s.och = 1; s.woj.majtek = (s.woj.majtek || 0) + 6; s.woj.strzelec = (s.woj.strzelec || 0) + 3; } } // pierwsi ochotnicy: starcza na Palmowa Lache; to samo pole och, co darmowy napad w podboj.js
 function czemuNie(s, b) { // przeszkody inne niz surowce i cieśle
   const B = BUDYNKI[b], l = s.b[b]; if (!B.koszt[l + 1]) return 'Najwyższy poziom'; if (wBud(s, b)) return 'Budowa trwa'; if ((B.od || 1) > s.b.twierdza) return `Najpierw Twierdza na poziomie ${B.od}`; if (b !== 'twierdza' && l + 1 > s.b.twierdza) return `Najpierw Twierdza na poziomie ${l + 1}`;
   if (B.lud && s.lud < B.lud[l + 1]) return `Potrzeba ${B.lud[l + 1]} mieszkańców, masz ${s.lud}`; return ''; }
@@ -274,15 +280,15 @@ for (const b of ['krawiec', 'straznica', 'studnia', 'wrozka', 'latarnia', 'dom1'
 const OBRONY = {
   armata: { n: 'Armata', o: 'Strzela ciężkimi kulami do wszystkiego, co chodzi po ziemi.', r: [2, 2], od: 1, lim: [0, 1, 2, 2, 3, 3, 4, 5], k: [90, 70, 0], sek: 30, b: 'armata' },
   wieza: { n: 'Wieża strzelca', o: 'Na górze siedzi strzelec z muszkietem. Trafia daleko, także papugi i balony.', r: [2, 2], od: 2, lim: [0, 0, 1, 2, 2, 3, 3, 4], k: [110, 90, 0], sek: 32, b: 'wieza' },
-  mozdz: { n: 'Moździerz', o: 'Rzuca bombę wysoko i daleko. Rozbija całe grupy, ale z bliska nie trafi.', r: [2, 2], od: 3, lim: [0, 0, 0, 1, 1, 2, 2, 3], k: [160, 140, 2], sek: 36, b: 'mozdz' },
-  balista: { n: 'Balista', o: 'Harpun przebija największego napastnika na wylot.', r: [2, 2], od: 4, lim: [0, 0, 0, 0, 1, 1, 2, 2], k: [220, 200, 4], sek: 40, b: 'balista' },
-  kociol: { n: 'Kocioł ognia', o: 'Pluje ogniem z bliska. Parzy każdego, kto się zbliży.', r: [2, 2], od: 5, lim: [0, 0, 0, 0, 0, 1, 1, 2], k: [280, 260, 6], sek: 42, b: 'miotacz' },
+  mozdz: { n: 'Moździerz', o: 'Rzuca bombę wysoko i daleko. Rozbija całe grupy, ale z bliska nie trafi.', r: [2, 2], od: 3, lim: [0, 0, 0, 1, 1, 2, 2, 3], k: [160, 140, 0], sek: 36, b: 'mozdz' },
+  balista: { n: 'Balista', o: 'Harpun przebija największego napastnika na wylot.', r: [2, 2], od: 4, lim: [0, 0, 0, 0, 1, 1, 2, 2], k: [220, 200, 0], sek: 40, b: 'balista' },
+  kociol: { n: 'Kocioł ognia', o: 'Pluje ogniem z bliska. Parzy każdego, kto się zbliży.', r: [2, 2], od: 5, lim: [0, 0, 0, 0, 0, 1, 1, 2], k: [280, 260, 0], sek: 42, b: 'miotacz' },
   mina: { n: 'Mina', o: 'Ukryta w piasku. Wybucha pod stopami napastników. Widzisz ją tylko Ty.', r: [1, 1], od: 2, lim: [0, 0, 2, 3, 4, 5, 6, 7], k: [50, 20, 0], sek: 10, pul: 1, b: 'mina' },
   siec: { n: 'Sieć', o: 'Ukryta pułapka. Kto w nią wejdzie, stoi kilka sekund w miejscu.', r: [1, 1], od: 3, lim: [0, 0, 0, 2, 3, 4, 4, 5], k: [60, 50, 0], sek: 10, pul: 1, b: 'siec' },
   mur: { n: 'Mur', o: 'Zatrzymuje napastników. Kto chce przejść, musi go rozbić albo obejść. Stawia się od razu, bez budowniczego.', r: [1, 1], od: 1, lim: [0, 15, 30, 50, 75, 100, 125, 150], k: [20, 30, 0], b: 'mur' }
 };
 const MNOZ = [0, 1, 2, 3.6, 6.4, 11, 19, 32]; // koszt poziomu wzgledem poziomu 1
-const kosztO = (k, l) => { const q = OBRONY[k].k; return q.map((v, i) => i === 2 ? Math.round(v * MNOZ[l] * .6 + (l > 4 ? l : 0)) : Math.round(v * MNOZ[l] / 10) * 10); };
+const kosztO = (k, l) => { const q = OBRONY[k].k; return q.map((v, i) => i === 2 ? 0 : Math.round(v * MNOZ[l] / 10) * 10); };
 const czasO = (k, l) => k === 'mur' ? 0 : Math.round(CZASY[l] * OBRONY[k].sek / 40) * 1000;
 const rozm = k => ROZM[k] || (OBRONY[k] && OBRONY[k].r) || [3, 2];
 const ileO = (s, k) => s.ob.filter(o => o.k === k).length, limitO = (s, k) => OBRONY[k].lim[s.b.twierdza] || 0;
@@ -327,7 +333,7 @@ function przyspiesz(s, b, teraz = Date.now()) { const q = wBud(s, b); if (!q) re
 function przerwij(s, b) { const q = wBud(s, b); if (!q) return false;
   if (q.o) { const o = s.ob.find(x => x.i === q.o), k = kosztO(o.k, o.l + 1); s.g += k[0] >> 1; s.d += k[1] >> 1; s.p += k[2] >> 1; s.bud = s.bud.filter(x => x !== q); if (!o.l) s.ob = s.ob.filter(x => x !== o); return true; }
   const k = BUDYNKI[b].koszt[s.b[b] + 1]; s.g += k[0] >> 1; s.d += k[1] >> 1; s.p += k[2] >> 1; s.bud = s.bud.filter(x => x !== q); if (!s.b[b]) { delete s.poz[b]; delete s.sty[b]; } return true; }
-const URO = { tartak: ['d', 4, 60], skarbiec: ['g', 5, 75], rybacy: ['p', 1 / 360, 2] }; // co, ile na minute i ile sie miesci, na poziom
+const URO = { tartak: ['d', 6, 90], skarbiec: ['g', 5, 75], rybacy: ['p', 1 / 360, 2] }; // co, ile na minute i ile sie miesci, na poziom
 function urobek(s, b, teraz = Date.now()) { if (b === 'podatki') return Math.floor(s.pod); if (b === 'danina') return API.danina ? API.danina(s, teraz) : 0; const l = s.b[b], U = URO[b]; if (!l) return 0; return Math.min(Math.round(l * U[2] * (1 + .5 * s.b.magazyn)), Math.floor(Math.max(0, teraz - s.zb[b]) / 60000 * l * U[1] * premia(s, b))); }
 function zbierz(s, b, t = Date.now()) { const u = urobek(s, b, t); if (!u) return 0; if (b === 'tartak' || b === 'skarbiec') dzien(s, 'zbierz', 1, t); if (b === 'podatki') { s.pod -= u; s.g += u; return u; } if (b === 'danina') { s.zb.danina = t; s.g += u; return u; } s.zb[b] = t; s[URO[b][0]] += u; return u; }
 
@@ -365,7 +371,7 @@ const TRASY = {
   noc: { n: 'Nocny rajd', o: 'Wyślij ich przed snem, rano odbierzesz skarby.', h: 8, m: .7, pe: .75, co: 60, sz: .55, dm: 17 }
 };
 const CZESCI = { lad: { n: 'Ładownia', o: 'Mieści więcej łupu' }, kad: { n: 'Kadłub', o: 'Więcej życia statku' }, zag: { n: 'Żagle', o: 'Szybciej zbiera łupy' } };
-const kosztCz = (s, c) => { const l = s.st[c]; return l < MAXB ? [[60, 80, 1], [130, 160, 3], [250, 300, 6], [450, 520, 10], [820, 900, 16], [1450, 1600, 26], [2600, 2800, 40]][l] : null; };
+const kosztCz = (s, c) => { const l = s.st[c]; return l < MAXB ? [[60, 80, 0], [150, 180, 0], [400, 480, 0], [1200, 1400, 0], [3200, 3600, 0], [7500, 8000, 0], [16000, 17000, 0]][l] : null; };
 const statek = s => ({ hp: 70 + 30 * s.st.kad + 10 * s.b.stocznia, lad: 150 + 60 * s.b.stocznia + 90 * s.st.lad, zal: s.b.stocznia ? 2 + s.b.stocznia : 0, tem: 1 + .15 * s.st.zag });
 const hpSt = (s, t = Date.now()) => Math.min(statek(s).hp, Math.floor(s.st.hp + (s.wyp ? 0 : Math.max(0, t - s.st.t) / GODZ * 12)));
 function ulepszSt(s, c) { const k = kosztCz(s, c); if (!k || s.wyp || s.st[c] >= s.b.stocznia || !stac(s, k)) return false; plac(s, k); s.st.hp = hpSt(s); s.st.t = Date.now(); s.st[c]++; if (c === 'kad') s.st.hp += 30; return true; }
@@ -393,9 +399,12 @@ const STARE_CELE = ['tartak', 'w1', 'kuznia', 'ul', 'pkt', 'tawerna', 'bk', 'tw2
 const ktoryCel = s => CELE.find(c => !s.cele.includes(c.id));
 function nagrodaC(s) { const c = ktoryCel(s); if (!c || !c.t(s)) return null; s.cele.push(c.id); s.g += c.n[0]; s.d += c.n[1]; s.p += c.n[2]; return c; }
 function migruj(s, teraz = Date.now()) { // stary zapis dostaje nowa wyspe i zachowuje wszystko, co mial
+  if (!s.wer3) { s.wer3 = 1; if (!s.wet && (s.im || s.xp > 0 || s.lvl > 1 || s.stat && s.stat.w > 0)) s.wet = 1; } // gral przed wersja 3D: czeka na niego Kufer weterana
+  const p = { g: 0, d: 0, p: 0, lvl: 1, xp: 0, pkt: 0, sila: 0, garda: 0, serce: 0, max: 1, tal: [], noszone: [], karty: [], b: {}, zb: {}, stat: {} }; for (const k in p) if (s[k] == null || Number.isNaN(s[k])) s[k] = p[k]; // brak podstaw (uciety zapis) nie moze wywrocic gry
+  s.b.twierdza = s.b.twierdza || 1; for (const b of ['tartak', 'skarbiec']) if (s.zb[b] == null) s.zb[b] = teraz; for (const q of ['w', 'b', 'u']) s.stat[q] = s.stat[q] || 0; if (s.nid == null) s.nid = 1 + s.karty.reduce((a, c) => Math.max(a, c.id), 0);
   for (const b in BUDYNKI) if (s.b[b] === undefined) s.b[b] = 0; if (s.zb.rybacy === undefined) s.zb.rybacy = teraz; if (s.zb.danina === undefined) s.zb.danina = teraz; if (s.cies) { s.b.chata2 = Math.max(s.b.chata2, +(s.cies > 1)); s.b.chata3 = Math.max(s.b.chata3, +(s.cies > 2)); delete s.cies; }
   if (s.szk) { s.kol = { koszary: { l: s.szk, t: s.szkT || teraz } }; delete s.szk; delete s.szkT; }
-  const d = { sk: [], woj: {}, kol: {}, poz: {}, ob: [], oid: 1, sty: {}, wul: {}, arch: {}, dzika: 1, nap: null, napT: 0, bud: [], jed: 40, wod: 40, lud: 0, lp: 0, pod: 0, syt: 1, tik: teraz, pr: {}, st: { lad: 0, kad: 0, zag: 0, hp: 999, t: teraz }, wyp: null, talie: [{ n: 'Pierwsza talia', id: [], w: 0, l: 0 }], ta: 0, bur: 0, skrz: 1, sl: { l: 0, x: 0 }, zlec: [], mi: {}, rek: 0, cele: STARE_CELE.slice(0, s.cel || 0) }; for (const k in d) if (s[k] === undefined) s[k] = d[k];
+  const d = { sk: [], woj: {}, kol: {}, poz: {}, ob: [], oid: 1, sty: {}, wul: {}, arch: {}, dzika: 1, nap: null, napT: 0, bud: [], jed: 40, wod: 40, lud: 0, lp: 0, pod: 0, syt: 1, tik: teraz, pr: {}, st: { lad: 0, kad: 0, zag: 0, hp: 999, t: teraz }, wyp: null, talie: [{ n: 'Pierwsza talia', id: [], w: 0, l: 0 }], ta: 0, bur: 0, skrz: 1, sl: { l: 0, x: 0 }, zlec: [], mi: {}, rek: 0, cele: STARE_CELE.slice(0, s.cel || 0) }; for (const k in d) if (s[k] == null) s[k] = d[k];
   if (s.pole) { for (const b in s.pole) if (!s.poz[b]) ustawNa(s, b, s.pole[b]); delete s.pole; }
   for (const b of ['twierdza', 'ciesle', ...Object.keys(BUDYNKI)]) if (b === 'ciesle' || s.b[b] || wBud(s, b)) ustawNa(s, b);
   for (const b in s.sty) if (!STYLE[s.sty[b]]) delete s.sty[b]; if (!STYLE[s.ost]) delete s.ost;
@@ -422,7 +431,7 @@ function oferta(s, tylkoKl) { // rzadkie karty wypadaja rzadziej, a chetniej te,
 const trofea = s => tasuj(Object.keys(KARTY).filter(k => KARTY[k].z && KARTY[k].z[0] === 'tr' && dozw(s, k) && !ilePosiada(s, k))).sort((a, b) => klasowa(b) - klasowa(a)).slice(0, 3);
 function dodajKarte(s, k, skrzynia) { const c = { id: s.nid++, k, u: KARTY[k].z ? 0 : 1, t: 0 }; s.karty.push(c); if (!skrzynia && !czemuT(s, c)) c.t = 1; return c; }
 /* ulepszanie do poziomu Kuzni; od drugiego trzeba tez bursztynu */
-const kosztUl = (c, s) => { const u = c.u || 0, r = s ? [0, 0, 10, 10, 20, 20, 30, 30][s.b.kuznia] : 0; return u ? [[0, 90, 150, 230, 330, 460, 620][u] - r, 0, u + 1, [0, 20, 40, 70, 110, 160, 220][u]] : [40 + (KARTY[c.k].z ? 20 : 0) - r, 0, 1, 0]; };
+const kosztUl = (c, s) => { const u = c.u || 0, r = s ? [0, 0, 10, 10, 20, 20, 30, 30][s.b.kuznia] : 0; return u ? [[0, 100, 220, 480, 1000, 2000, 4000][u] - r, 0, 0, [0, 20, 40, 70, 110, 160, 220][u]] : [40 + (KARTY[c.k].z ? 20 : 0) - r, 0, 0, 0]; };
 /* karte danego rodu ulepszysz najwyzej do poziomu jego budynku; Kuznia musi stac */
 const RODB = { proch: 'bateria', ostrze: 'kuznia', zelazo: 'straznica', morze: 'latarnia', rum: 'tawerna', zaloga: 'koszary', klatwa: 'wrozka', skarb: 'skarbiec' };
 const budK = k => RODB[KARTY[k].r] || 'kuznia';
@@ -448,6 +457,7 @@ function usunT(s, i) { if (s.talie.length < 2) return false; if (s.ta === i) wez
 /* podpowiedz: dwa rody, w ktorych masz najwiecej dobrego, i krzywa kosztow */
 function ulozT(s, rody, ileK = 16) {
   const moje = s.karty.filter(c => dozw(s, c.k)), war = {}; for (const c of moje) if (!bazowa(c.k)) war[KARTY[c.k].r] = (war[KARTY[c.k].r] || 0) + wartK(c); for (const r of pasat()) if (war[r]) war[r] *= 1.15;
+  for (const q of KAPRODY) if (q.kl === s.kl && war[q.r]) war[q.r] *= 1.15; const lider = Object.keys(war).sort((a, b) => war[b] - war[a])[0]; for (const d2 of DUETY) if (d2.r.includes(lider)) { const r = d2.r.find(x => x !== lider); if (war[r]) war[r] *= 1.2; } // drugi rod chetniej taki, ktory tworzy duet
   const top = rody && rody.length ? rody : Object.keys(war).sort((a, b) => war[b] - war[a]).slice(0, 2), drogie = k => KARTY[k].k === 'X' || KARTY[k].k > 4; for (const c of s.karty) c.t = 0; let d = 0;
   for (const c of moje.map(c => [wartK(c) + (top.includes(KARTY[c.k].r) ? 2.5 : 0) - (KARTY[c.k].k > 2 ? .3 * (KARTY[c.k].k - 2) : 0), c]).sort((a, b) => b[0] - a[0]).map(x => x[1])) { if (wTalii(s).length >= ileK) break; if (drogie(c.k) && d >= ileK / 5) continue; if (!czemuT(s, c)) { c.t = 1; if (drogie(c.k)) d++; } }
   uzupelnij(s); zapiszT(s); return top; }
@@ -491,6 +501,14 @@ const gotowaS = (x, t = Date.now()) => x && x.do && x.do <= t;
 function przyspieszS(s, i, t = Date.now()) { const x = s.sk[i]; if (!x) return false; const z = x.do ? Math.max(0, x.do - t) : czasS(x.q); if (otwieraS(s) && !x.do) return false; const p = perlyZa(z); if (s.p < p) return false; s.p -= p; x.do = t; return true; }
 function odbierzS(s, i, t = Date.now()) { const x = s.sk[i]; if (!gotowaS(x, t)) return null; const S = SKRZ[x.q], p = wSkrzyni(s); s.sk.splice(i, 1); s.g += S.g; s.stat.sk = (s.stat.sk || 0) + 1; dzien(s, 'skrzynia', 1, t);
   return { q: x.q, g: S.g, l: p.length ? Array.from({ length: S.ile }, (y, j) => dodajKarte(s, losQ(p, j ? j === 1 && x.q > 1 ? x.q - 1 : 0 : x.q), 1)) : [] }; }
+/* Kufer weterana: raz na konto dla tych, ktorzy grali przed wersja 3D (s.wet: 1 czeka, 2 odebrany); surowce na mniej wiecej dwie nastepne rozbudowy */
+function coKufer(s) { const t = Math.max(1, Math.min(MAXB, s.b.twierdza)), a = BUDYNKI.kuznia.koszt[t], b = BUDYNKI.skarbiec.koszt[t], boss = s.max > 1; return { g: Math.max(150, a[0] + b[0]), d: Math.max(150, a[1] + b[1]), p: s.lvl >= 5 ? 15 : 0, wyb: s.lvl >= 5, boss, skrz: boss ? [1, 2] : [1] }; }
+function odbierzK(s) {
+  if (s.wet !== 1) return null; const o = coKufer(s), p = wSkrzyni(s), l = []; s.wet = 2; s.tyt = 'wilk'; s.g += o.g; s.d += o.d; s.p += o.p;
+  if (p.length) for (const q of o.skrz) for (let j = 0; j < SKRZ[q].ile; j++) l.push(dodajKarte(s, losQ(p, j ? 0 : q), 1));
+  if (o.boss) { const t = zestawy(s), r = pula(s).filter(k => KARTY[k].w && KARTY[k].w.ro).sort((a, b) => (t[KARTY[b].r] || 0) - (t[KARTY[a].r] || 0)); if (r.length) l.push(dodajKarte(s, r[0], 1)); }
+  if (o.wyb && !s.kart) { const k = oferta(s, true); if (k.length) s.kart = k; }
+  return { q: o.boss ? 2 : 1, g: o.g, l }; }
 /* karty zdobyte po drodze sa tylko na ten rejs: slabsze, nie wracaja do talii */
 function ofertaR(s) { const p = oferta(s).map(k => KARTY[k].q > 1 ? losQ(pula(s).filter(q => KARTY[q].q <= 1)) || k : k); return [...new Set(p)]; }
 function wezR(s, k) { const r = s.rejs; if (!r || !k) return null; r.tk = r.tk || []; const c = { id: 1e6 + r.tk.length + 1, k, u: 1, rejs: 1 }; r.tk.push(c); return c; }
@@ -568,7 +586,8 @@ const MIN = 60000, czasKap = (s, sm, brak, n) => Math.round((sm ? 20 + 10 * n : 
 const czekaKap = (s, t = Date.now()) => s.kap ? Math.max(0, s.kap.do - t) : 0;
 function leczKap(s, t = Date.now()) { const z = czekaKap(s, t), p = perlyZa(z); if (!z || s.p < p) return false; s.p -= p; s.kap = null; return true; }
 function powrot(s, porazka, t = Date.now()) {
-  const r = s.rejs, l = r.lup, k = porazka ? 0 : 1, o = { g: Math.round(l.g * k), d: Math.round(l.d * k), p: Math.floor(l.p * k) }, brak = porazka ? 1 : Math.max(0, 1 - r.hp / maxHp(s)), c = czasKap(s, porazka, brak, r.wody || 1);
+  const r = s.rejs, l = r.lup, k = porazka ? .4 : 1, o = { // po porazce zaloga ratuje czesc lupu
+     g: Math.round(l.g * k), d: Math.round(l.d * k), p: Math.floor(l.p * k) }, brak = porazka ? 1 : Math.max(0, 1 - r.hp / maxHp(s)), c = czasKap(s, porazka, brak, r.wody || 1);
   s.kap = c >= MIN ? { od: t, do: t + c, sm: porazka ? 1 : 0 } : null; o.kap = s.kap; if (!porazka && r.byl.length) { o.sk = dajS(s, rzadS(r), t); dzien(s, 'rejs', 1, t); }
   s.g += o.g; s.d += o.d; s.p += o.p; s.rejs = null; return o;
 }
@@ -577,18 +596,31 @@ function powrot(s, porazka, t = Date.now()) {
  Rum: pierwsza tura jedna butelka, kazda nastepna o jedna wiecej, az do 10. Niewypity rum (do 2) przechodzi na nastepna ture.
  Karty zostaja w rece, a zagrane nie wracaja. Gdy talia sie skonczy, zamiast karty dobierasz Piesc */
 const ZALOGA_MAX = 3, DOBOR = { start: 4, co: 2, max: 9 };
-/* trudnosc, strojona przez testy/balans.js: hp i ciosy wrogow na pierwszych wodach oraz przyrost na kolejnych */
-const SKALA = { hp: 1.55, a: 1.4, hpN: 1.35, aN: .32 }; // runda 13: walki trudniejsze, slaba gra czesciej przegrywa
+/* trudnosc, strojona przez testy3/miara.js: hp i ciosy wrogow na pierwszych wodach oraz przyrost na kolejnych (hpB: wladcy rosna wolniej, zeby walka trwala 5-9 tur);
+ start: zanim padnie pierwszy wladca, wszyscy sa slabsi; szal: od tej tury wladca co ture dostaje sile, wiec nie da sie go przeczekac */
+const SKALA = { hp: 1.5, a: 1.4, hpN: 1.15, hpB: .62, aN: .38, start: .88, szal: 9, szalS: 2 };
 const dodaj = (o, e) => { for (const q in e) o[q] = typeof e[q] === 'number' && typeof o[q] === 'number' ? o[q] + e[q] : KOPIA(e[q]); return o; };
 /* suma wszystkich zasad, ktore dzialaja na kapitana: klasa, mistrzostwo, talizmany, zestawy w talii, a w rejsie pamiatki i klatwy morz */
 function zasady(s, obr) {
-  const m = { gdy: [] }, r = !obr && s.rejs, l = [], kl = CECHY[s.kl], poz = mistrz(s).l, t = zestawy(s);
+  const m = { gdy: [] }, r = !obr && s.rejs, l = [], kl = CECHY[s.kl], poz = mistrz(s).l, t = zestawy(s, r ? taliaR(s) : wTalii(s)); // karty wziete na jeden rejs tez licza sie do zestawow
   if (kl) l.push(kl.m, { hp: poz }, ...kl.mi.filter(q => poz >= q[0]).map(q => q[1]));
   for (const k of s.noszone) if (TALIZMANY[k]) l.push(TALIZMANY[k].m);
   for (const k in RODY) for (const [n, z] of RODY[k].b) if ((t[k] || 0) >= n) l.push(z);
+  for (const d of DUETY) if (d.r.every(q => (t[q] || 0) >= DUET_ILE)) m.gdy.push(['du:' + d.r.join(':'), d.e, d.n]);
+  for (const q of KAPRODY) if (q.kl === s.kl && (t[q.r] || 0) >= KAP_ILE) m.gdy.push([...q.m, q.n]);
   if (r) { for (const k of r.pam || []) if (PAMIATKI[k]) l.push(PAMIATKI[k].m); for (const k of r.kla || []) if (KLATWY[k]) l.push(KLATWY[k].m); }
   for (const z of l) for (const q in z) if (q === 'gdy') m.gdy.push(...z.gdy); else m[q] = (m[q] || 0) + z[q];
   return m; }
+/* lista synergii talii dla ekranu: typ rod | duet | kapitan | lancuch | zaloga; r rody, ik symbol, ile z prog, akt czy dziala; w duecie cz: [[rod, ile, prog], ...]
+ co: zapis gry albo lista kart (wtedy klasa osobno) */
+function synergie(co, klasa) {
+  const l = Array.isArray(co) ? co : co.rejs ? taliaR(co) : wTalii(co), kl = klasa || (Array.isArray(co) ? '' : co.kl), t = zestawy(null, l), o = [], ma = r => t[r] || 0;
+  for (const r in RODY) { const R = RODY[r]; let nast = 0; for (const [prog, m] of R.b) { const akt = ma(r) >= prog; if (!akt && (nast++ || !ma(r))) continue; o.push({ id: r + prog, typ: 'rod', r: [r], ik: R.ik, n: R.n, o: opisM(m), ile: ma(r), prog, akt }); } }
+  for (const d of DUETY) { const cz = d.r.map(r => [r, ma(r), DUET_ILE]); if (cz.every(c => c[1])) o.push({ id: d.id, typ: 'duet', r: d.r, ik: d.i, n: d.n, o: opisM({ gdy: [['du:' + d.r.join(':'), d.e]] }), ile: cz.reduce((a, c) => a + Math.min(DUET_ILE, c[1]), 0), prog: 2 * DUET_ILE, akt: cz.every(c => c[1] >= DUET_ILE), cz }); }
+  for (const q of KAPRODY) if (q.kl === kl) o.push({ id: q.id, typ: 'kapitan', r: [q.r], ik: q.i, n: q.n, o: opisM({ gdy: [q.m] }), ile: ma(q.r), prog: KAP_ILE, akt: ma(q.r) >= KAP_ILE });
+  for (const r in RODY) if (ma(r) > 1) o.push({ id: 'la-' + r, typ: 'lancuch', r: [r], ik: RODY[r].ik, n: RODY[r].la[0], o: `Trzecia karta ${RODY[r].d} w turze: ${opisE(RODY[r].la[1], 1).toLowerCase()}`, ile: ma(r), prog: 3, akt: ma(r) >= 3 });
+  const z = new Set(l.filter(c => KARTY[c.k].typ === 'zaloga').map(c => c.k)).size; if (z) o.push({ id: ZGRANA.id, typ: 'zaloga', r: ['zaloga'], ik: ZGRANA.i, n: ZGRANA.n, o: `Trzy różne osoby na pokładzie, raz na walkę: ${opisE(ZGRANA.e, 1).toLowerCase()}`, ile: z, prog: ZGRANA.ile, akt: z >= ZGRANA.ile });
+  return o.sort((a, b) => b.akt - a.akt || b.ile / b.prog - a.ile / a.prog); }
 /* karta po ulepszeniach: 1 to wersja p, kazdy dalszy poziom dodaje 12% do liczb */
 const ROSNIE = { d: 1, b: 1, h: 1, og: 1, kw: 1, pa: 1, rk: 1, zx: 1, kb: 1 };
 const wzmocnij = (o, f) => { const w = {}; for (const q in o) { const v = o[q]; w[q] = q === 'bron' ? [Math.round(v[0] * f), v[1]] : q === 'rz' ? v.map(x => Math.round(x * f)) : q === 'moc' ? [v[0], wzmocnij(v[1], f)] : q === 'zal' ? wzmocnij(v, f) : ROSNIE[q] ? Math.round(v * f) : v; } return w; };
@@ -602,14 +634,15 @@ const ZE_ZR = new Set(['cios', 'stan', 'oslona', 'lecz']);
 function Walka(s, wr, op = {}) {
   const n = op.obr ? 1 + (op.obr - 1) * .5 : s.rejs ? s.rejs.n : 1, // napad to trzy fale bez leczenia, wiec rosnie wolniej niz rejs
     M = zasady(s, op.obr), L = q => M[q] || 0, kl = s.kl, moda = pasat(), sk = SKALA.a * (1 + SKALA.aN * (n - 1)) * (1 + L('wa') / 100), kol = fale(wr).slice(), mis = MISJE[op.mis] ? op.mis : '', pog = op.pog || (op.zn === 'mgla' ? 'noc' : ''), zn = op.zn || '', um = UMIEJ[kl], REKA = DOBOR.max - L('rek');
+  const lekko = !op.obr && s.rejs && !s.rejs.bez && s.stat && !s.stat.b ? SKALA.start : 1;
   const zero = () => ({ b: 0, pa: 0, un: 0, si: 0, og: 0, kw: 0, na: 0, st: 0, wy: 0, kl: 0, ogl: 0 });
-  const wrog = (typ, ile) => { const W = WROGOWIE[typ], hp = Math.round(W.hp * SKALA.hp * (pog === 'przyplyw' ? 1.15 : 1) * (zn === 'sztorm' ? 1.12 : 1) * (1 + L('whp') / 100) * (1 + SKALA.hpN * (n - 1)) * (W.r === 'm' && ile > 2 ? .85 : 1)); return { typ, hp, max: hp, ...zero(), b: L('wb'), si: L('wsi'), kl: L('wkl') + (!op.obr && wodyR(s) === 2 ? 1 : 0), zn: W.start !== undefined ? W.start : Math.random() * (W.r === 'w' || W.r === 'm' ? W.z.length : 1) | 0, ruch: 0, sl: W.r === 'm' && ile > 2 ? .8 : 1 }; };
+  const wrog = (typ, ile) => { const W = WROGOWIE[typ], hp = Math.round(W.hp * SKALA.hp * lekko * (pog === 'przyplyw' ? 1.15 : 1) * (zn === 'sztorm' ? 1.12 : 1) * (1 + L('whp') / 100) * (1 + (W.r === 'b' ? SKALA.hpB : SKALA.hpN) * (n - 1)) * (W.r === 'm' && ile > 2 ? .85 : 1)); return { typ, hp, max: hp, ...zero(), b: L('wb'), si: L('wsi'), kl: L('wkl') + (!op.obr && wodyR(s) === 2 ? 1 : 0), zn: W.start !== undefined ? W.start : Math.random() * (W.r === 'w' || W.r === 'm' ? W.z.length : 1) | 0, ruch: 0, sl: W.r === 'm' && ile > 2 ? .8 : 1 }; };
   const mh = maxHp(s, op.obr), w = { wr, w: [], cel: 0, fala: 0, fal: kol.length, obr: !!op.obr, g: { hp: s.rejs && !op.obr ? Math.max(1, Math.min(mh, s.rejs.hp) - (zn === 'klatwa' ? 3 : 0)) : mh, max: mh, ...zero() }, M,
-    en: 0, enMax: 0, enCap: RUM.max, ze: 0, odl: 0, tan: 0, zagrane: 0, x2: 0, tura: 0, reka: [], stos: [], odrz: [], znik: [], zal: [], moce: [], zost: 0, bron: null, bronU: 0, um: 0, rodT: [], rodP: [], wybory: [], mis, pog, ileT: mis && MISJE[mis].ile || 0, nid: -1, zl: 0, pierwszy: true, koniec: null,
+    en: 0, enMax: 0, enCap: RUM.max, ze: 0, odl: 0, tan: 0, zagrane: 0, x2: 0, tura: 0, reka: [], stos: [], odrz: [], znik: [], zal: [], moce: [], zost: 0, bron: null, bronU: 0, um: 0, rodT: [], rodP: [], rodL: {}, syn: {}, zgr: 0, wybory: [], mis, pog, ileT: mis && MISJE[mis].ile || 0, nid: -1, zl: 0, pierwszy: true, koniec: null,
     licznik: { rody: {}, og: 0, kw: 0, co: 0, fi: 0, drogie: 0, bron: 0, zal: 0, talia: zestawy(s), kart: wTalii(s).length } };
   let obca = 0, gleb = 0; // obca: trwa tura wroga; gleb: jak gleboko wyzwalacze wyzwalaja wyzwalacze
   Object.defineProperty(w, 'e', { get: () => w.w[w.cel] }); Object.defineProperty(w, 'typ', { get: () => w.e.typ }); Object.defineProperty(w, 'nazwa', { get: () => WROGOWIE[w.e.typ].n }); Object.defineProperty(w, 'wybor', { get: () => w.wybory[0] || null });
-  w.stos = tasuj(taliaR(s).map(c => ({ id: c.id, k: c.k, u: c.u, rejs: c.rejs })));
+  w.stos = tasuj((op.obr ? wTalii(s) : taliaR(s)).map(c => ({ id: c.id, k: c.k, u: c.u, rejs: c.rejs })));
   // zdarzenia niosa migawke stanu, zeby ekran pokazywal walke krok po kroku
   w.migawka = () => KOPIA({ w: w.w.map((e, i) => ({ ...e, zam: e.hp ? w.zamiar(i) : {} })), g: w.g, cel: w.cel, en: w.en, enMax: w.enMax, enCap: w.enCap, zal: w.zal, moce: w.moce, zost: w.zost, bron: w.bron, bronU: w.bronU, tan: w.tan, x2: w.x2, um: w.um, tura: w.tura, fala: w.fala, fal: w.fal });
   const sta = w.sta = op.sta || null; let zr = ''; // zr: co teraz dziala (dla statystyk, staty.js)
@@ -620,7 +653,7 @@ function Walka(s, wr, op = {}) {
   const oslona = (kto, v, i, q = 'b') => { J(kto, i)[q] += v; zd({ t: 'oslona', kto, i, v, q }); };
   const lecz = (kto, v, i) => { const u = J(kto, i), h = Math.min(v, u.max - u.hp); u.hp += h; zd({ t: 'lecz', kto, i, v: h }); };
   w.zamiar = (i = w.cel) => { const e = w.w[i]; if (e.ogl) return { ogl: 1 }; if (mis === 'zlodziej' && w.tura >= w.ileT) return { uc: 1 }; let z = WROGOWIE[e.typ].z; z = z[(e.ruch + e.zn) % z.length]; if (z.wez && zywe().length > 2) z = { b: 9, s: 1 }; const o = { ...z };
-    if (z.a) { o.a = Math.round(z.a * sk * e.sl) + e.si; if (e.st) o.a = Math.floor(o.a * .75); if (w.g.wy) o.a = Math.floor(o.a * 1.5); o.n = z.n || 1; } for (const q of ['b', 'h', 'og', 'lw']) if (z[q]) o[q] = Math.round(z[q] * sk); return o; };
+    if (z.a) { o.a = Math.max(1, Math.round(z.a * sk * lekko * e.sl)) + e.si; if (e.st) o.a = Math.floor(o.a * .75); if (e.og && L('ogA')) o.a = Math.floor(o.a * (1 - L('ogA') / 100)); if (w.g.wy) o.a = Math.floor(o.a * 1.5); o.n = z.n || 1; } for (const q of ['b', 'h', 'og', 'lw']) if (z[q]) o[q] = Math.round(z[q] * sk); return o; };
   w.groza = () => zywe().reduce((a, i) => { const z = w.zamiar(i); return a + (z.a || 0) * (z.n || 0); }, 0);
   const zeton = (k, u = 0, d) => { if (w.reka.length < REKA) w.reka.push({ id: w.nid--, k, u, ...d }); };
   const dob = k => { let brak = 0; while (k-- > 0 && w.reka.length < REKA) { if (w.stos.length) w.reka.push(w.stos.pop()); else brak++; } return brak; };
@@ -636,23 +669,25 @@ function Walka(s, wr, op = {}) {
   const wejdz = () => { const f = kol.shift(); w.fala++; w.w = f.map(t => wrog(t, f.length)); w.cel = 0; };
   const sprzatnij = () => { if (w.koniec || zywe().length) return false; if (!kol.length) { if (mis !== 'przetrwaj') { w.koniec = 'wygrana'; return true; } kol.push(los(GRUPY.filter(g => g.length === 2))); } wejdz(); zd({ t: 'fala' }); return true; };
   w.koszt = c => { const k = KARTY[c.k].k; return k === 'X' ? Math.max(1, w.en) : Math.max(0, k - w.tan - (k > 6 ? L('tan7') : 0)); };
+  const bronK = [0, 0, 0, 1, 1, 2, 2, 3][s.b.kuznia] || 0; // Kuznia ostrzy ataki; Noz z reki zostaje przy swoich 3, inaczej garsc nozy wygrywa wszystko
   const mod = (c, d, e = w.e) => {
-    const K = KARTY[c.k], at = K.typ === 'atak', tok = K.z && K.z[0] === 'tok'; d += s.sila + L('sila') + w.g.si + (at ? s.b.kuznia > 4 ? 2 : s.b.kuznia > 2 ? 1 : 0 : 0) + (moda.includes(K.r) && !tok ? K.w.n ? 1 : PASAT.d : 0);
+    const K = KARTY[c.k], at = K.typ === 'atak', tok = K.z && K.z[0] === 'tok'; d += (c.k === 'nozyk' ? 0 : s.sila + L('sila') + (at ? bronK : 0)) + w.g.si + (moda.includes(K.r) && !tok ? K.w.n ? 1 : PASAT.d : 0);
     if (c.k === 'ciecie') d += L('cio'); if (w.pierwszy && at) d += L('pier'); if (w.x2 && at) d *= 2; if (w.g.st) d = Math.floor(d * .75); if (e.wy) d = Math.floor(d * 1.5); return d; };
   // ktore warunki karty sa teraz spelnione: lista kluczy z WARUNKI
   w.warunki = c => { const q = KARTY[c.k].war; if (!q) return []; const po = w.en - w.koszt(c); return Object.keys(q).filter(k => ({ ok: !w.zagrane, co: w.zagrane > 0, fi: po <= 0, de: w.g.hp * 2 <= w.g.max, do: po >= q[k][0], sy: w.rodT.includes(q[k][0]) || w.rodP.includes(q[k][0]) })[k]); };
   // wartosci karty po uwzglednieniu warunkow, kapitana, talizmanow i stanow; i = wrog, na ktorego patrzymy
   w.licz = (c, i = w.cel) => {
     const K = KARTY[c.k], R = rozpisz(c, kl), o = R.w, e = w.w[i]; for (const q of w.warunki(c)) dodaj(o, Array.isArray(R.war[q]) ? R.war[q][1] : R.war[q]);
-    if (o.rk2) o.d += o.rk2[1] * w.reka.filter(x => x !== c && KARTY[x.k].r === o.rk2[0]).length; if (o.kb) o.d += o.kb * w.zagrane; if (o.zs) o.d += w.zl / o.zs | 0; if (o.tar) o.d = w.g.b + o.tar - 1 + (o.b ? o.b + s.garda : 0); if (o.pax) o.d = w.g.pa + (o.pa || 0); if (o.bx) o.d = e.og * o.bx; if (o.kwx) o.d = e.kw * o.kwx; if (o.rk) o.d = o.rk * Math.max(1, w.reka.length - 1); if (o.zx) o.d = o.zx * w.zal.length;
+    if (o.rk2) o.d += o.rk2[1] * w.reka.filter(x => x !== c && KARTY[x.k].r === o.rk2[0]).length; if (o.ro) { const q = ['d', 'b', 'h', 'pa'].find(q => o[q]); if (q) o[q] += o.ro[1] * (w.licznik.rody[o.ro[0]] || 0); } if (o.kb) o.d += o.kb * w.zagrane; if (o.zs) o.d += w.zl / o.zs | 0; if (o.tar) o.d = w.g.b + o.tar - 1 + (o.b ? o.b + s.garda : 0); if (o.pax) o.d = w.g.pa + (o.pa || 0); if (o.bx) o.d = e.og * o.bx; if (o.kwx) o.d = e.kw * o.kwx; if (o.rk) o.d = o.rk * Math.max(1, w.reka.length - 1); if (o.zx) o.d = o.zx * w.zal.length;
     if (o.d) o.d = mod(c, o.d, e); if (o.px && e.hp * 2 <= e.max) o.d *= 2; if (o.rz) o.rz = o.rz.map(v => mod(c, v, e)); if (K.k === 'X') o.n = w.koszt(c); if (o.nk) o.n = w.zagrane + 1;
     if (o.b) o.b += s.garda + L('garda') + (moda.includes(K.r) ? PASAT.b : 0); if (o.bo) o.b += e.og; if (o.og) o.og += L('ogP'); if (o.kw) o.kw += L('kwP'); if (o.ogc) o.ogc += L('ogP'); if (o.kwc) o.kwc += L('kwP'); return o; };
   const dzialaj = (od = 0) => { for (let j = od; j < w.zal.length && zywe().length && !w.koniec; j++) { const { k, te, ...z } = w.zal[j]; zd({ t: 'zaloga', j, k }); efekt(z, { zal: k }); } };
   const zejdz = j => { const z = w.zal.splice(j, 1)[0]; zd({ t: 'schodzi', k: z.k, te: !!z.te }); if (z.te) efekt(z.te, { zal: z.k }); };
   const zaciag = (k, z, te) => {
     while (w.zal.length >= ZALOGA_MAX + L('zalM')) zejdz(0); if (w.koniec) return; z = { ...z }; const p = L('zalP') + (kl === 'her' ? s.lvl / 8 | 0 : 0); for (const q of ['d', 'b', 'h']) if (z[q]) z[q] += p;
-    w.zal.push({ k, te, ...z }); w.licznik.zal++; zd({ t: 'zaciag', k }); wyzwol('zaciag'); };
-  const wyzwol = h => { if (gleb > 2 || w.koniec) return; gleb++; for (const [q, e] of M.gdy) if (q === h && zywe().length) efekt(e, { z: '!zestaw' }); for (const m of w.moce.slice()) if (m.h === h && zywe().length) { zd({ t: 'moc', k: m.k }); efekt(m.e, { z: '@' + m.k }); } gleb--; };
+    w.zal.push({ k, te, ...z }); w.licznik.zal++; zd({ t: 'zaciag', k }); wyzwol('zaciag');
+    if (!w.zgr && zywe().length && new Set(w.zal.map(x => x.k)).size >= ZGRANA.ile) { w.zgr = 1; zd({ t: 'slowo', q: 'syn', n: ZGRANA.n }); efekt(ZGRANA.e, { z: '!zestaw' }); } };
+  const wyzwol = h => { if (gleb > 2 || w.koniec) return; gleb++; for (const [q, e, n] of M.gdy) if (q === h && zywe().length && !w.koniec) { if (n) zd({ t: 'slowo', q: 'syn', n }); efekt(e, { z: '!zestaw' }); } for (const m of w.moce.slice()) if (m.h === h && zywe().length) { zd({ t: 'moc', k: m.k }); efekt(m.e, { z: '@' + m.k }); } gleb--; };
   const wypatrz = r => { const l = Object.keys(KARTY).filter(k => { const z = KARTY[k].z; return (!z || z[0] !== 'tok' && z[0] !== 'tr' && z[0] !== 'wo') && dozw(s, k) && (r === '*' || KARTY[k].r === r); }).map(k => [Math.random() * (1 + .4 * KARTY[k].q), k]).sort((a, b) => b[0] - a[0]).slice(0, 3).map(x => x[1]); w.wybory.push(l); };
   /* jedyny interpreter efektow. c: karta (liczby sa juz policzone przez licz), bez niej efekt jest surowy; D obrazenia na kazdego wroga */
   const efekt = (o, q = {}) => { const p = zr; zr = q.z || (q.c ? q.c.k : q.zal ? '@' + q.zal : '!inne'); try { efektW(o, q); } finally { zr = p; } };
@@ -664,7 +699,7 @@ function Walka(s, wr, op = {}) {
       let v = o.rz ? o.rz[0] + Math.random() * (o.rz[1] - o.rz[0] + 1) | 0 : D ? D[i] : o.d; if (c) v = namierz(v, w.w[i]); wys += bij('e', v, '', i, { j, prz: o.prz, ...dod });
       if (o.ogc) stan('e', 'og', o.ogc + p * L('ogP'), i); if (o.kwc) stan('e', 'kw', o.kwc + p * L('kwP'), i); if (c && w.w[i].kl && w.w[i].hp && j === (o.n || 1) - 1) bij('g', w.w[i].kl, 'kl'); }
     if (w.koniec) return; if (o.ssie && wys) lecz('g', Math.ceil(wys / 2));
-    if (o.zab && w.w[cel0].hp <= 0) { w.en += o.zab[0]; zd({ t: 'energia', v: o.zab[0] }); w.zl += o.zab[1]; zd({ t: 'zloto', v: o.zab[1] }); }
+    if (o.zab && w.w[cel0].hp <= 0) { w.en += o.zab[0]; zd({ t: 'energia', v: o.zab[0] }); dob(o.zab[1]); }
     if (o.kra && w.w[cel0].b) { const v = w.w[cel0].b; w.w[cel0].b = 0; zd({ t: 'kradnie', i: cel0 }); oslona('g', v); }
     if (c && KARTY[c.k].typ === 'atak') { w.pierwszy = false; w.x2 = 0; }
     for (const i of o.all ? zywe() : w.w[cel0].hp > 0 ? [cel0] : zywe().length && !c ? [w.cel] : []) {
@@ -678,6 +713,11 @@ function Walka(s, wr, op = {}) {
     if (o.dn) { for (let j = 0; j < o.dn; j++) zeton('nozyk'); zd({ t: 'noze' }); } if (o.od) { const q = tasuj(w.odrz.slice()).slice(0, o.od); w.odrz = w.odrz.filter(x => !q.includes(x)); w.stos = tasuj(w.stos.concat(q)); zd({ t: 'wraca', v: q.length }); }
     if (o.dr) { dob(o.dr); if (!c) zd({ t: 'dobrane', v: o.dr }); } if (o.wz) for (const x of tasuj(w.reka.filter(x => !x.u)).slice(0, o.wz)) x.u = 1;
     if (o.ku) for (const x of w.reka.filter(x => KARTY[x.k].k !== 'X').sort((a, b) => KARTY[b.k].k - KARTY[a.k].k).slice(0, o.ku)) zeton(x.k, x.u); if (o.wyp) wypatrz(o.wyp); };
+  /* synergie w turze: pierwsza karta rodu, trzecia karta rodu (lancuch) i duet dwoch rodow; kazda raz na ture, zetony (Noz, Moneta) sie nie licza */
+  const synK = r => { const n = w.rodL[r] = (w.rodL[r] || 0) + 1; if (n === 1) wyzwol('p:' + r); if (n === 3 && zywe().length && !w.koniec) { zd({ t: 'slowo', q: 'syn', n: RODY[r].la[0] }); efekt(RODY[r].la[1], { z: '!zestaw' }); }
+    for (const [h] of M.gdy) if (h.startsWith('du:') && !w.syn[h] && h.split(':').slice(1).every(q => w.rodL[q])) { w.syn[h] = 1; wyzwol(h); } };
+  /* nazwy synergii, ktore odpali ta karta zagrana teraz (do podswietlenia) */
+  w.iskry = c => { const K = KARTY[c.k], r = K.r; if (K.z && K.z[0] === 'tok') return []; const n = (w.rodL[r] || 0) + 1, l = []; if (n === 3) l.push(RODY[r].la[0]); for (const [h, , nz] of M.gdy) if (h === 'p:' + r && n === 1 || h.startsWith('du:') && !w.syn[h] && h.split(':').slice(1).every(q => q === r || w.rodL[q])) l.push(nz || HASLO(h)); return l; };
   w.graj = (i, cel) => {
     const c = w.reka[i]; if (!c || w.koniec || w.wybor) return false; const K = KARTY[c.k], cena = w.koszt(c); if (cena > w.en) return false;
     if (cel !== undefined) w.celuj(cel);
@@ -685,7 +725,7 @@ function Walka(s, wr, op = {}) {
     w.en -= cena; if (K.k !== 'X') w.tan = 0; w.reka.splice(i, 1); w.zagrane++; w.rodT.push(K.r); q.rody[K.r] = (q.rody[K.r] || 0) + 1; if (K.k > 5) q.drogie++; for (const x of war) if (x in q) q[x]++;
     zd({ t: 'karta', k: c.k, ...sta && { u: c.u, c: okol }, atak: K.typ === 'atak' || !!o.d, all: o.all }); for (const x of war) zd({ t: 'slowo', q: x }); efekt(o, { c, D, cel0 });
     if (!w.koniec && zywe().length) {
-      wyzwol('karta'); wyzwol('r:' + K.r); for (const h of new Set(M.gdy.map(x => x[0]).filter(h => h.startsWith('co:')))) if (w.zagrane % +h.slice(3) === 0) { zd({ t: 'klasa', v: +h.slice(3) }); wyzwol(h); }
+      wyzwol('karta'); wyzwol('r:' + K.r); if (!K.z || K.z[0] !== 'tok') synK(K.r); for (const h of new Set(M.gdy.map(x => x[0]).filter(h => h.startsWith('co:')))) if (w.zagrane % +h.slice(3) === 0) { zd({ t: 'klasa', v: +h.slice(3) }); wyzwol(h); }
       if (K.k > 5) wyzwol('droga'); if (!cena) wyzwol('zero'); if (war.includes('co')) wyzwol('kombo'); }
     if (o.moc) { w.moce.push({ k: c.k, h: o.moc[0], e: o.moc[1] }); zd({ t: 'moc', k: c.k }); }
     if (o.ec && !c.ec) zeton(c.k, c.u, { ec: 1 }); /* echo daje jedna kopie, kopia juz nie */ if (o.wr && c.id > 0) w.stos.splice(Math.random() * (w.stos.length + 1) | 0, 0, c); else if (c.id > 0) (o.ex ? w.znik : w.odrz).push(c); sprzatnij(); return true;
@@ -709,12 +749,13 @@ function Walka(s, wr, op = {}) {
       if (z.b) oslona('e', z.b, i); if (z.h) lecz('e', z.h, i); if (z.lw) for (const q of zywe()) if (w.w[q].hp < w.w[q].max) lecz('e', z.lw, q); stan('e', 'si', z.s, i); stan('e', 'kl', z.kl, i);
       for (const q of ['st', 'wy', 'og']) stan('g', q, z[q]); if (z.kk) { const q = w.stos.splice(-Math.min(z.kk, w.stos.length)); if (z.kk && q.length) { w.odrz.push(...q); zd({ t: 'zjada', v: q.length, i }); } } if (z.ze) { w.ze -= z.ze; zd({ t: 'energia', v: -z.ze, potem: 1 }); }
       if (z.wez) { let m = w.w.findIndex(x => x.hp <= 0); const nowy = wrog(z.wez, 3); if (m < 0) m = w.w.push(nowy) - 1; else w.w[m] = nowy; zd({ t: 'przyzwany', i: m }); }
+      if (WROGOWIE[e.typ].r === 'b' && w.tura >= SKALA.szal) { if (!e.szal) { e.szal = 1; zd({ t: 'slowo', q: 'syn', n: 'Szał władcy' }); } stan('e', 'si', SKALA.szalS, i); }
       if (e.st) e.st--; if (e.wy) e.wy--; if (L('wh') && e.hp < e.max) lecz('e', L('wh'), i);
       if (e.og) { bij('e', e.og, 'og', i); e.og = Math.max(0, e.og - (L('ogS') ? 1 : 2)); }
     }
   };
   const start = () => {
-    obca = 0; w.tura++; w.um = 0; w.bronU = 0; w.rodP = w.rodT; w.rodT = []; if (!w.zost) w.g.b = kl === 'pan' ? Math.min(15, w.g.b >> 1) : 0; w.enMax = w.tura === 1 ? RUM.start + (pog === 'przyplyw' ? 1 : 0) + (zn === 'wiatr' ? 1 : 0) : Math.min(w.enCap, w.enMax + RUM.krok);
+    obca = 0; w.tura++; w.um = 0; w.bronU = 0; w.rodP = w.rodT; w.rodT = []; w.rodL = {}; w.syn = {}; if (!w.zost) w.g.b = kl === 'pan' ? Math.min(15, w.g.b >> 1) : 0; w.enMax = w.tura === 1 ? RUM.start + (pog === 'przyplyw' ? 1 : 0) + (zn === 'wiatr' ? 1 : 0) : Math.min(w.enCap, w.enMax + RUM.krok);
     w.en = w.tura === 1 && L('rumK') ? 0 : Math.max(1, w.enMax + w.odl + w.ze); w.ze = w.odl = 0; w.zagrane = 0; w.x2 = 0; w.pierwszy = true;
     const brak = dob(w.tura === 1 ? (w.mull ? (w.drugi ? 4 : 3) : DOBOR.start) + L('dob0') + (s.b.plac > 3 ? 1 : 0) : DOBOR.co + L('dobT')); for (let i = 0; i < Math.min(2, brak); i++) zeton('piesc'); if (brak) zd({ t: 'pusto' }); if (w.tura === 1) wyzwol('start'); wyzwol('tura'); if (w.tura > 1) sprzatnij(); };
   const dotrwal = () => { if (mis !== 'przetrwaj' || w.tura < w.ileT || w.koniec) return false; w.koniec = 'wygrana'; return true; };
@@ -733,10 +774,10 @@ function Walka(s, wr, op = {}) {
   w.potwierdz = (ids = []) => { if (!w.mull || w.koniec) return false; w.mull = false; const odd = w.reka.filter(c => ids.includes(c.id) && c.id > 0); w.reka = w.reka.filter(c => !odd.includes(c)); dob(odd.length); w.stos = tasuj(w.stos.concat(odd)); dob(1); zd({ t: 'reka', v: odd.length });
     if (w.drugi) { zeton('moneta'); obca = 1; ruchy(); obca = 0; if (!w.koniec) { sprzatnij(); for (const e of w.w) e.b = 0; } } return true; };
   wejdz(); if (kl === 'her') w.zal.push({ k: 'malpka', d: 2 + L('zalP') + (s.lvl / 8 | 0) });
-  const o = [0, 4, 7, 12, 15, 18, 21, 25][s.b.bateria]; if (op.obr && garnizon(s)) w.zal.push({ k: 'garnizon', d: garnizon(s) }); start(); if (op.obr) w.g.b += 4 * s.b.straznica; if (o && zywe().length) { bij('e', op.obr ? o * 2 : o, '', zywe()[0], { bateria: 1 }); sprzatnij(); } return w;
+  const o = [0, 4, 7, 12, 15, 18, 21, 25][s.b.bateria]; if (op.obr && garnizon(s)) w.zal.push({ k: 'garnizon', d: garnizon(s) }); start(); if (op.obr) w.g.b += 4 * s.b.straznica; if (o && zywe().length) { bij('e', op.obr ? o * 2 : o, '', zywe()[0], { bateria: 1 }); } sprzatnij(); return w; // efekt na start walki tez moze polozyc cala fale
 }
 function poWalce(s, w) { const r = s.rejs; r.hp = Math.min(maxHp(s), w.g.hp + [0, 3, 5, 8, 10, 12, 14, 16][s.b.tawerna] + (zasady(s).odp || 0) + (r.zn === 'lawica' ? 5 : 0) + (wodyR(s) === 1 ? 4 : 0)); if (r.zn === 'klatwa') r.lup.p++; if (wodyR(s) === 3) r.lup.p++; r.lup.g += w.zl; s.stat.w++; }
 
-const API = { kartyW, lupW, nowaKW, WODY_E, LV_K, lvW, wladcaW, dalejW, ZNAKI, WIDMO, CELE_D, celeD, dzien, odbierzD, nagD, SKRZ, SLOTY, rzadS, czasS, otwieraS, dajS, otworzS, gotowaS, przyspieszS, odbierzS, ofertaR, wezR, taliaR, czekaKap, leczKap, czasKap, samaObrona, budT, STYLE, ZMIANA, styl, doPostawienia, przebuduj, GX, GY, OBSZ, ROZM, OBRONY, rozm, mapaZaj, wolneM, szukajM, przesun, ustawNa, budujO, ulepszO, czemuNieO, czemuNieUO, ileO, limitO, zburzO, ulepszMury, kosztO, czasO, ladT, RODB, budK, DAJE67, NAPAD, silaA, garnizon, kradna, wabikZa, zwab, obrona, poObronie, nowyNapad, podbite, plac, tasuj, GODZ, PODATEK, noweKarty, migruj, tik, czemuNie, czasB, perlyZa, wBud, wolniC, przyspiesz, przerwij, ileC, maxB, DOMY, PRACA, MAXB, miejsca, poj, bilans, syci, zajeci, wolniM, naMorzu, naNowego, praca, TRASY, CZESCI, kosztCz, statek, hpSt, ulepszSt, prowiant, tempo, ryzyko, wyprawaNie, wyprawa, stanW, zawroc, odbierzW, kosztNap, napraw, ktoryCel, nagrodaC,  UMIEJ, UM_POZIOM, umPoz, POCH, MISJE, POGODA, DOBOR, dozw, wTalii, stworz, trofea, ilePosiada, typW, nrZd, mnoznik, zdarzenie, CENA_K, CENA_H, kasa, kup, leczKup, KLASY, GRUPY, STRAZ, SKALA, bazowa, limit, zestawy, czemuT, doTalii, zTalii, zapiszT, wezT, nowaT, usunT, ulozT, rozb, rozbij, nadmiar, wykujNie, wykuj, otworz, pasat, pasatDo, mistrz, slawa, noweZlec, mozeZmienic, zmienZlec, rozlicz, nGl, startGl, pamDo, wezPam, bezkres, glebiej, rozpisz, zasady, ulepszNie, ZALOGA_MAX, klasowa, wybierzKlase, fale, film: false, WODY, BOSSY, opisBud, KARTY, BUDYNKI, ...DANE, WROGOWIE, RZEDY, WEZLY, ZDARZENIA, CELE, TALIA_MIN, TALIA_MAX, KOPIA, los, nowa, maxHp, xpDo, dodajXp, stac, mozna, buduj, urobek, zbierz, pula, oferta, dodajKarte, kosztUl, ulepsz, losujTal, wyplyn, lup, dalej, powrot, Walka, poWalce };
+const API = { coKufer, odbierzK, kartyW, lupW, nowaKW, WODY_E, LV_K, lvW, wladcaW, dalejW, ZNAKI, WIDMO, CELE_D, celeD, dzien, odbierzD, nagD, SKRZ, SLOTY, rzadS, czasS, otwieraS, dajS, otworzS, gotowaS, przyspieszS, odbierzS, ofertaR, wezR, taliaR, czekaKap, leczKap, czasKap, samaObrona, budT, STYLE, ZMIANA, styl, doPostawienia, przebuduj, GX, GY, OBSZ, ROZM, OBRONY, rozm, mapaZaj, wolneM, szukajM, przesun, ustawNa, budujO, ulepszO, czemuNieO, czemuNieUO, ileO, limitO, zburzO, ulepszMury, kosztO, czasO, ladT, RODB, budK, DAJE67, NAPAD, silaA, garnizon, kradna, wabikZa, zwab, obrona, poObronie, nowyNapad, podbite, plac, tasuj, GODZ, PODATEK, noweKarty, migruj, tik, czemuNie, czasB, perlyZa, wBud, wolniC, przyspiesz, przerwij, ileC, maxB, DOMY, PRACA, MAXB, miejsca, poj, bilans, syci, zajeci, wolniM, naMorzu, naNowego, praca, TRASY, CZESCI, kosztCz, statek, hpSt, ulepszSt, prowiant, tempo, ryzyko, wyprawaNie, wyprawa, stanW, zawroc, odbierzW, kosztNap, napraw, ktoryCel, nagrodaC,  UMIEJ, UM_POZIOM, umPoz, POCH, MISJE, POGODA, DOBOR, dozw, wTalii, stworz, trofea, ilePosiada, typW, nrZd, mnoznik, zdarzenie, CENA_K, CENA_H, kasa, kup, leczKup, KLASY, GRUPY, STRAZ, SKALA, bazowa, limit, zestawy, czemuT, doTalii, zTalii, zapiszT, wezT, nowaT, usunT, ulozT, rozb, rozbij, nadmiar, wykujNie, wykuj, otworz, pasat, pasatDo, mistrz, slawa, noweZlec, mozeZmienic, zmienZlec, rozlicz, nGl, startGl, pamDo, wezPam, bezkres, glebiej, rozpisz, zasady, synergie, ulepszNie, ZALOGA_MAX, klasowa, wybierzKlase, fale, film: false, WODY, BOSSY, opisBud, KARTY, BUDYNKI, ...DANE, WROGOWIE, RZEDY, WEZLY, ZDARZENIA, CELE, TALIA_MIN, TALIA_MAX, KOPIA, los, nowa, maxHp, xpDo, dodajXp, stac, mozna, buduj, urobek, zbierz, pula, oferta, dodajKarte, kosztUl, ulepsz, losujTal, wyplyn, lup, dalej, powrot, Walka, poWalce };
 if (typeof module !== 'undefined') module.exports = API; else root.S = API;
 })(typeof window !== 'undefined' ? window : globalThis);

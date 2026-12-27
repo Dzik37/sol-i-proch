@@ -15,7 +15,8 @@
   function startGry() {
     if (window._uiStart) return; window._uiStart = 1;
     const o = document.getElementById('logw'); if (o) o.remove(); if (window.TYLKO_KONTO) return window.TYLKO_KONTO(); // staty.html: samo logowanie, bez gry
-    const sc = document.createElement('script'); sc.src = 'ui.js'; document.body.appendChild(sc);
+    const wczytaj = n => { const sc = document.createElement('script'); sc.src = 'ui.js'; sc.onerror = () => { sc.remove(); if (n < 4) setTimeout(wczytaj, 600 * n, n + 1); }; document.body.appendChild(sc); };
+    Promise.race([Promise.resolve(window.GL_GOTOWE).catch(() => {}), new Promise(r => setTimeout(r, 25000))]).then(() => wczytaj(1)); // najpierw 3D (gl/start.js)
   }
   const wlaczona = !!(U && KEY) && !/claude|anthropic/.test(location.hostname); // w artefakcie Claude gra jak dawniej, konta sa w aplikacji
   window.CHMURA = {

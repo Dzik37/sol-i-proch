@@ -1,7 +1,7 @@
 /* Gra z innymi: lista rywali, najazdy na wyspy graczy poza gra i pojedynki kapitanow na zywo.
    Baza: supabase/rywale.sql. Kazdy telefon liczy swoje ruchy (pvp.js); baza pilnuje kolejnosci, lupu, tarcz i pucharow. */
 const RYWALE = U => {
-const { E, N, $, ik, arkusz, tost, zapisz, ton, D, zamknij, A, karta, stany, postacC, box, fk, obr, esc, PB } = U;
+const { E, N, $, ik, arkusz, tost, zapisz, ton, D, zamknij, A, karta, stany, postacC, box, fk, obr, esc, TYT, PB } = U;
 const C = window.CHMURA || {}, P = window.PVP, s = () => U.s, T = () => Date.now(), czas = x => new Date(x).getTime(), spij = ms => new Promise(r => setTimeout(r, ms));
 const wlaczone = () => !!(C.wlaczona && C.id && C.id() && P);
 const zajety = () => ['walka', 'bitwa', 'pvp'].includes(U.ekran) || !!$('.tlo:not([data-a])', N);
@@ -9,7 +9,7 @@ const ZAS = [['g', 'g', 'złota'], ['d', 'd', 'drewna'], ['jed', 'jed', 'jedzeni
 const lupH = l => ZAS.filter(([k]) => l[k] > 0).map(([k, i]) => `${ik(i)}&nbsp;${l[k]}`).join(' &nbsp;') || 'nic';
 const ladny = x => typeof x === 'string' ? x.replace(/[<>"'`]/g, z => ({ '<': '‹', '>': '›', '"': '”' }[z] || '’')) : Array.isArray(x) ? x.map(ladny) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [ladny(k), ladny(v)])) : x; // dane od innych graczy nigdy nie staja sie kodem strony
 const pyt = async (p, o = { method: 'GET' }) => ladny(await C.zapytaj(p, o));
-const twarz = (cel, o) => { if (!cel || !o || !o.kl) return; postacC('p', o).then(c => { const b = c.width * .46; cel.width = cel.height = 160; cel.getContext('2d').drawImage(c, c.width * .5 - b / 2, c.height * .1, b, b, 0, 0, 160, 160); }).catch(() => {}); };
+const twarz = (cel, o) => { if (!cel || !o || !o.kl) return; postacC('t', o).then(c => { cel.width = cel.height = 160; cel.getContext('2d').drawImage(c, 0, 0, 160, 160); }).catch(() => {}); };
 const sp = (h, w) => h < 1 ? `${Math.max(1, Math.round(w / 60000))} min` : `${h} h`;
 
 /* ---------- wizytowka w bazie: wyglad, talia, uklad wyspy; co 25 s znak, ze jestem w grze ---------- */
@@ -61,13 +61,13 @@ let lista = [];
 async function rywale() {
   if (!wlaczone()) return arkusz(`<h2>Rywale</h2><p>Gra z innymi działa na koncie. Zaloguj się w Ustawieniach, a zobaczysz innych kapitanów.</p><div class="rz"><button class="btn" data-a="zamknij">Dobrze</button></div>`);
   arkusz(`<h2>Rywale</h2><p class="ryw-ld">Szukam kapitanów na morzu…</p>`); await puls(1);
-  try { lista = await pyt('/rest/v1/gracze?select=user_id,nick,puchary,online_do,tarcza_do,lvl:profil->lvl,kl:profil->kl,pl:profil->pl,wy:profil->wy,th:baza->th&order=puchary.desc,updated_at.desc&limit=60') || []; }
+  try { lista = await pyt('/rest/v1/gracze?select=user_id,nick,puchary,online_do,tarcza_do,lvl:profil->lvl,kl:profil->kl,pl:profil->pl,wy:profil->wy,tyt:profil->tyt,th:baza->th&order=puchary.desc,updated_at.desc&limit=60') || []; }
   catch (e) { return arkusz(`<h2>Rywale</h2><p>Brak połączenia z morzem. Sprawdź internet i spróbuj jeszcze raz.</p><div class="rz"><button class="btn" data-a="rywale">Jeszcze raz</button></div>`); }
   if (!$('.ryw-ld', N)) return; const ja = C.id(), moj = lista.find(g => g.user_id === ja), inni = lista.filter(g => g.user_id !== ja), t = T();
   arkusz(`<h2>Rywale</h2><div class="ryw-ja">${ik('gw')} Twoje puchary: <b>${moj ? moj.puchary : 0}</b>${moj ? ` · miejsce ${lista.indexOf(moj) + 1}` : ''}</div>
     <p class="ryw-o"><b>W grze</b> możesz wyzwać na pojedynek kapitanów. <b>Poza grą</b> możesz najechać wyspę wojskiem i zabrać do 20% złota, drewna, jedzenia i wody.</p>
     <div class="ryw">${inni.length ? inni.map((g, i) => { const on = czas(g.online_do) > t, tz = czas(g.tarcza_do) - t, h = Math.ceil(tz / 3600000);
-      return `<div class="ryw-g ${on ? 'on' : ''}"><canvas data-i="${i}"></canvas><div><b>${esc(g.nick)}</b><small>Poziom ${g.lvl || 1} · Twierdza ${g.th || 1} · ${ik('gw')}${g.puchary}</small><small class="st">${on ? 'W grze' : tz > 0 ? `Tarcza: ${sp(h, tz)}` : 'Poza grą'}</small></div>${on ? `<button class="btn" data-a="wyzwij" data-i="${g.user_id}">Pojedynek</button>` : `<button class="btn sz" data-a="najedz" data-i="${g.user_id}" ${tz > 0 ? 'disabled' : ''}>Najedź</button>`}</div>`; }).join('') : '<p>Nikogo jeszcze nie ma. Wyślij grę znajomym!</p>'}</div>
+      return `<div class="ryw-g ${on ? 'on' : ''}"><canvas data-i="${i}"></canvas><div><b>${esc(g.nick)}</b>${TYT(g.tyt)}<small>Poziom ${g.lvl || 1} · Twierdza ${g.th || 1} · ${ik('gw')}${g.puchary}</small><small class="st">${on ? 'W grze' : tz > 0 ? `Tarcza: ${sp(h, tz)}` : 'Poza grą'}</small></div>${on ? `<button class="btn" data-a="wyzwij" data-i="${g.user_id}">Pojedynek</button>` : `<button class="btn sz" data-a="najedz" data-i="${g.user_id}" ${tz > 0 ? 'disabled' : ''}>Najedź</button>`}</div>`; }).join('') : '<p>Nikogo jeszcze nie ma. Wyślij grę znajomym!</p>'}</div>
     <div class="rz"><button class="btn sz" data-a="rywale">Odśwież</button><button class="btn" data-a="zamknij">Zamknij</button></div>`);
   N.querySelectorAll('.ryw-g canvas').forEach(c => twarz(c, inni[+c.dataset.i]));
 }
@@ -136,14 +136,14 @@ function ekran() {
   const o = PV.st[ty()].p, a = POZ.w_f, g = KAP, kl = s().kl;
   E.innerHTML = `<div class="swiat wej pvp" style="background-image:url(img/poklad.jpg)"><div id="wrogi"><div id="w0" class="wr" style="${box(g)}"><div class="post ja2"><canvas class="sp"></canvas><canvas class="at" style="left:${(a[0] - g[0]) / g[2] * 100}%;top:${(a[1] - g[1]) / g[3] * 100}%;width:${a[2] / g[2] * 100}%;height:${a[3] / g[3] * 100}%"></canvas></div></div></div>${U.bohater()}</div>
     <div class="st2" style="left:3cqw">Talia<b id="t1">${PV.st[PV.ja].stos.length}</b></div><div class="st2" style="right:3cqw">Zużyte<b id="t2">0</b></div><div class="wrog" id="hw"></div><div class="pvp-zr" id="zr"></div><div class="pvp-ost" id="os"></div><div class="ja"><div class="zal" id="zl"></div><div id="hg"></div></div><button class="pvp-pd" id="pd">Poddaj się</button>
-    <button class="btn ml kon" data-a="koniec" id="kt"></button><button class="umi" data-a="um" id="um" aria-label="${S.UMIEJ[kl].n}">${fk(S.UMIEJ[kl].i, 'kw2')}<em>1</em></button><button class="umi gk-br" data-a="bron" id="br" hidden></button><div class="gk-rum" id="en"></div><div class="opis" id="op"></div><div class="reka" id="rk"></div>`;
-  U.rysuj($('#w0 .sp'), 'e', o); U.rysuj($('#w0 .at'), 'f', o); $('#pd').addEventListener('click', e => { e.stopPropagation(); D.klik(); poddaj(); });
-  AN.start([{ el: $('#w0'), p: KAP, zyje: true }], $('#wg'), ton); hud(); $('#rk').style.visibility = 'hidden';
+    <button class="btn ml kon" data-a="koniec" id="kt"></button><button class="umi" data-a="um" id="um" aria-label="${S.UMIEJ[kl].n}">${fk('u_' + kl, 'kw2')}<em>1</em></button><button class="umi gk-br" data-a="bron" id="br" hidden></button><div class="gk-rum" id="en"></div><div class="opis" id="op"></div><div class="reka" id="rk"></div>`;
+  if (!AN.scena?.({ el: $('.swiat', E), wody: 1, pvp: 1, kap: s(), rywal: o })) { U.rysuj($('#w0 .sp'), 'e', o); U.rysuj($('#w0 .at'), 'f', o); } $('#pd').addEventListener('click', e => { e.stopPropagation(); D.klik(); poddaj(); });
+  AN.start([{ el: $('#w0'), p: KAP, zyje: true, typ: 'kapitan', kap: o }], $('#wg'), ton); hud(); $('#rk').style.visibility = 'hidden';
 }
 /* kapitanowie staja naprzeciw siebie */
 async function wejscie(q) {
   const o = q.st[P.inny(q.ja)].p, ja = s(); AN.wejscie(0, 620); $('#wg').animate([{ transform: 'translate(-46cqw,8cqw) scale(.9)', opacity: 0 }, { transform: 'translate(3cqw,0) scale(1.03,.97)', opacity: 1, offset: .75 }, { transform: 'none' }], { duration: 620, easing: 'ease-out' }); [150, 120].forEach((f, i) => ton(f, .4, 'sawtooth', .09, f * .8, i * .2));
-  const v = document.createElement('div'); v.className = 'pvp-vs'; v.innerHTML = `<b>${esc(o.nick)}<small>poziom ${+o.lvl || 1}</small></b><i>kontra</i><b>${esc(ja.im || 'Ty')}<small>poziom ${ja.lvl || 1}</small></b>`; E.append(v); await spij(1700); v.classList.add('zn'); setTimeout(() => v.remove(), 260); }
+  const v = document.createElement('div'); v.className = 'pvp-vs'; v.innerHTML = `<b>${esc(o.nick)}<small>poziom ${+o.lvl || 1}</small>${TYT(o.tyt)}</b><i>kontra</i><b>${esc(ja.im || 'Ty')}<small>poziom ${ja.lvl || 1}</small>${TYT(ja.tyt)}</b>`; E.append(v); await spij(1700); v.classList.add('zn'); setTimeout(() => v.remove(), 260); }
 /* wymiana reki startowej: obaj wybieraja od razu; drugi gracz dostaje swoje karty naprawde na poczatku swojej tury */
 function wymiana(q) { return new Promise(ok => {
   const st = q.st, x = st[q.ja], pierw = st.kto === q.ja, odd = new Set(), M = document.createElement('div'), tx = () => odd.size ? `Wymień ${WK.ile(odd.size, 'kartę', 'karty', 'kart')} i walcz` : 'Zostawiam i walczę'; M.className = 'mul';
@@ -158,7 +158,7 @@ function hud(m) {
   if (!PV || !$('#hw')) return; const st = PV.st, z = k => m && m[k] ? P.odczyt(m[k], st[k].p, st[k].max) : P.migawka(st[k]), ja = z(PV.ja), on = z(ty());
   const ust = (q, x, h) => { const e = $(q); if (!e.firstChild) e.innerHTML = `<b></b>${WK.pasek(x.hp, x.max)}<div></div>`; $('b', e).textContent = h; $('.hp i', e).style.transform = `scaleX(${x.hp / x.max})`; $('.hp span', e).textContent = `${x.hp} / ${x.max}`; $('.hp', e).classList.toggle('osl', x.b + x.pa > 0); const w = stanyX(x), d = e.children[2]; if (d._h !== w) { d._h = w; d.innerHTML = w; } };
   ust('#hw', on, on.p.nick); ust('#hg', ja, ''); let n = $('#hw .pvp-in'); if (!n) { n = document.createElement('small'); n.className = 'pvp-in'; $('#hw').append(n); } n.innerHTML = `${ik('karty')} ${on.ile} &nbsp; ${ik('rum')} ${on.en}/${on.enMax}${on.bron ? ` &nbsp; ${fk(obr(on.bron.k), 'kw2')} ${on.bron.d}` : ''}`;
-  const zal = (x, a) => x.zal.map(([k, v], i) => `<button ${a ? `data-a="zalogant" data-i="${i}"` : 'tabindex="-1"'} aria-label="${S.KARTY[k] ? S.KARTY[k].n : ''}">${fk(obr(k), 'kw2')}<span>${v || '★'}</span></button>`).join(''); $('#zl').innerHTML = zal(ja, 1); $('#zr').innerHTML = zal(on);
+  const zal = (x, a) => x.zal.map(([k, v], i) => `<button ${a ? `data-a="zalogant" data-i="${i}"` : 'tabindex="-1"'} aria-label="${S.KARTY[k] ? S.KARTY[k].n : ''}">${fk(obr(k), 'kw2')}<span>${v || '★'}</span></button>`).join(''); $('#zl').innerHTML = zal(ja, 1); $('#zr').innerHTML = zal(on); AN.stan?.({ g: ja, w: [on], zal: ja.zal.map(z => z[0]), zalR: on.zal.map(z => z[0]) });
   const ilu = Math.max(ja.enMax, ja.en); $('#en').innerHTML = `<b>${ja.en}</b>${Array.from({ length: ilu }, (x, i) => `<i class="${i < ja.en ? 'pel' : 'pus2'}">${ik('rum')}</i>`).join('')}`;
   const tu = moja() && !PV.odtw, kt = $('#kt'), odl = Math.min(ja.en, S.RUM.zapas); kt.disabled = !tu; kt.innerHTML = tu ? `Koniec tury${odl ? `<small>odkładasz ${odl}</small>` : ''}` : `Tura rywala<small>${esc(on.p.nick.slice(0, 14))}</small>`;
   const um = $('#um'), mu = tu && P.mozeUm(st, PV.ja); um.classList.toggle('no', !mu); um.classList.toggle('go', mu);
@@ -248,10 +248,10 @@ async function zagrane(q, ev) {
     if (e.t === 'cios') {
       const bije = !e.rodz; if (e.zal) moj ? await AN.wrog('banany', e.j) : await AN.zaloga(e.zal); else if (bije && kart) moj ? await AN.wrog(RUCHY[kart] || 'szabla', raz++) : await AN.cios(kart, raz++); if (PV !== q || !$('#wrogi')) return; H();
       if (!e.blok && e.v >= 6 && bije && !WK.SPOKOJ) { $(moj ? '#wg' : '#w0').animate([{ filter: 'brightness(2.4) saturate(.2)' }, { filter: 'none' }], { duration: 150 }); await spij(Math.min(95, 25 + e.v * 4)); }
-      if (e.blok) { L('Blok', '#bfe0ff'); D.blok(); } else if (e.v) { L(e.v, { og: '#ffb05a', kw: '#ff6a80', kol: '#d9b8ff', kr: '#ff8a7a' }[e.rodz] || '#fff', 0); D.cios(); AN.traf(str, { kw: 'kr', kol: 'kl' }[e.rodz] || e.rodz); if (e.v >= 12) AN.wstrzas(.9); if (moj) try { navigator.vibrate && navigator.vibrate(25); } catch (x) {} }
+      if (e.blok) { L('Blok', '#bfe0ff'); D.blok(); AN.blok?.(str); } else if (e.v) { L(e.v, { og: '#ffb05a', kw: '#ff6a80', kol: '#d9b8ff', kr: '#ff8a7a' }[e.rodz] || '#fff', 0); D.cios(); AN.traf(str, { kw: 'kr', kol: 'kl' }[e.rodz] || e.rodz, e.v); if (e.v >= 12) AN.wstrzas(.9); if (moj) try { navigator.vibrate && navigator.vibrate(25); } catch (x) {} }
       if (e.rodz && !e.zal && e.rodz !== 'kr') q.ost = { kto: P.inny(e.kto), n: { og: 'Ogień', kw: 'Krwawienie', kol: 'Kolce' }[e.rodz] || 'Cios', sk: [`<b class="zle">${moj ? 'Zadaje Ci' : 'Zadajesz'} ${e.v} ${obrN(e.v)}</b>`] };
       await spij(e.rodz ? 420 : 170); }
-    if (e.t === 'unik') { L('Unik!', '#bff0e0'); H(); $(moj ? '#wg' : '#w0')?.animate([{ transform: 'none' }, { transform: `translateX(${moj ? -6 : 6}cqw) rotate(${moj ? -8 : 8}deg)` }, { transform: 'none' }], 320); ton(620, .14, 'triangle', .08, 1100); await spij(320); }
+    if (e.t === 'unik') { L('Unik!', '#bff0e0'); H(); AN.unik?.(moj ? 'g' : 'e'); $(moj ? '#wg' : '#w0')?.animate([{ transform: 'none' }, { transform: `translateX(${moj ? -6 : 6}cqw) rotate(${moj ? -8 : 8}deg)` }, { transform: 'none' }], 320); ton(620, .14, 'triangle', .08, 1100); await spij(320); }
     if (e.t === 'oslona') { H(); L('+' + e.v, e.q === 'pa' ? '#d5dbe6' : '#9fd4ff'); ton(420, .12, 'triangle', .08, 640); await spij(220); }
     if (e.t === 'lecz' && e.v) { H(); L('+' + e.v, '#8dff9c'); await spij(220); }
     if (e.t === 'stan' && NAZ[e.s]) { H(); L(`${NAZ[e.s]} ${e.v}`, KOL[e.s] || '#e2b8ff'); await spij(260); }
@@ -267,7 +267,7 @@ async function zagrane(q, ev) {
     if (e.t === 'rozkaz') { H(); L('Następny atak ×2', '#ffd84f'); await spij(200); }
     if (e.t === 'czysto') { H(); L('Oczyszczenie', '#8dff9c'); await spij(160); }
     if (e.t === 'ogluszony') { H(); L('Ogłuszony! Traci turę', '#ffd84f'); if (!moj) await AN.ogluszony(); await spij(700); }
-    if (e.t === 'pada') { H(); if (moj) { const g = $('#wg'); g.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(4cqw) rotate(-14deg) scale(.8)', opacity: 0 }], { duration: 700, easing: 'ease-in', fill: 'forwards' }); AN.wstrzas(1.6); await spij(750); } else { await AN.pada(0); await spij(350); } }
+    if (e.t === 'pada') { H(); if (moj) { AN.przegrana?.(); const g = $('#wg'); g.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(4cqw) rotate(-14deg) scale(.8)', opacity: 0 }], { duration: 700, easing: 'ease-in', fill: 'forwards' }); AN.wstrzas(1.6); await spij(750); } else { await AN.pada(0); await spij(350); } }
   }
 }
 

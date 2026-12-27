@@ -12,8 +12,8 @@ const inny = k => k === 'A' ? 'B' : 'A';
 /* wizytowka gracza: wyglad, klasa, zycie, talia, stale bonusy (rody, talizmany) */
 function profil(s, id, nick) {
   const M = S.zasady(s), kl = s.kl || 'ogn';
-  return { id, nick: nick || s.im || 'Kapitan', kl, pl: s.pl || 'A', po: s.po || 'oficer', wy: s.wy || {}, im: s.im || '', lvl: s.lvl || 1,
-    hp: Math.round(S.maxHp(s) * 1.5), sila: (s.sila || 0) + (M.sila || 0), garda: (s.garda || 0) + (M.garda || 0), ogP: M.ogP || 0, kwP: M.kwP || 0, kuz: s.b && s.b.kuznia > 4 ? 2 : s.b && s.b.kuznia > 2 ? 1 : 0,
+  return { id, nick: nick || s.im || 'Kapitan', kl, pl: s.pl || 'A', po: s.po || 'oficer', wy: s.wy || {}, im: s.im || '', lvl: s.lvl || 1, ...s.tyt && { tyt: s.tyt },
+    hp: Math.round(S.maxHp(s) * 1.5), sila: (s.sila || 0) + (M.sila || 0), garda: (s.garda || 0) + (M.garda || 0), ogP: M.ogP || 0, kwP: M.kwP || 0, kuz: s.b && [0, 0, 0, 1, 1, 2, 2, 3][s.b.kuznia] || 0,
     gdy: M.gdy || [], umV: S.UMIEJ[kl] ? S.UMIEJ[kl].v[S.umPoz(s)] : 0, zalP: (M.zalP || 0) + (kl === 'her' ? (s.lvl || 1) / 8 | 0 : 0),
     talia: S.wTalii(s).map(c => ({ k: c.k, u: c.u || 0 })) };
 }
@@ -51,12 +51,12 @@ const koszt = (x, c) => { const k = KARTY[c.k].k; return k === 'X' ? Math.max(1,
 function warunki(x, c) { const q = KARTY[c.k].war; if (!q) return []; const po = x.en - koszt(x, c);
   return Object.keys(q).filter(k => ({ ok: !x.zagrane, co: x.zagrane > 0, fi: po <= 0, de: x.hp * 2 <= x.max, do: po >= q[k][0], sy: x.rodT.includes(q[k][0]) || x.rodP.includes(q[k][0]) })[k]); }
 const dodaj = (o, d) => { for (const q in d) o[q] = typeof d[q] === 'number' && typeof o[q] === 'number' ? o[q] + d[q] : d[q]; };
-const mod = (x, c, d, y) => { const K = KARTY[c.k], at = K.typ === 'atak'; d += x.p.sila + x.si + (at ? x.p.kuz : 0); if (x.x2 && at) d *= 2; if (x.st) d = Math.floor(d * .75); if (y.wy) d = Math.floor(d * 1.5); return d; };
+const mod = (x, c, d, y) => { const K = KARTY[c.k], at = K.typ === 'atak'; d += (c.k === 'nozyk' ? 0 : x.p.sila + (at ? x.p.kuz : 0)) + x.si; if (x.x2 && at) d *= 2; if (x.st) d = Math.floor(d * .75); if (x.og && y.p.kl === 'ogn') d = Math.floor(d * .85); if (y.wy) d = Math.floor(d * 1.5); return d; };
 /* wartosci karty tak jak w walce z potworami (rozpisz + warunki + stany) */
 function licz(st, kto, c) {
   const x = st[kto], y = st[inny(kto)], K = KARTY[c.k], R = S.rozpisz(c, x.p.kl), o = R.w;
   for (const q of warunki(x, c)) dodaj(o, Array.isArray(R.war[q]) ? R.war[q][1] : R.war[q]);
-  if (o.rk2) o.d = (o.d || 0) + o.rk2[1] * x.reka.filter(q => q !== c && KARTY[q.k].r === o.rk2[0]).length; if (o.kb) o.d += o.kb * x.zagrane; if (o.zs) o.d += 0;
+  if (o.rk2) o.d = (o.d || 0) + o.rk2[1] * x.reka.filter(q => q !== c && KARTY[q.k].r === o.rk2[0]).length; if (o.ro) { const q = ['d', 'b', 'h', 'pa'].find(q => o[q]); if (q) o[q] += o.ro[1] * ((x.rz || {})[o.ro[0]] || 0); } if (o.kb) o.d += o.kb * x.zagrane; if (o.zs) o.d += 0;
   if (o.tar) o.d = x.b + o.tar - 1 + (o.b ? o.b + x.p.garda : 0); if (o.pax) o.d = x.pa + (o.pa || 0); if (o.bx) o.d = y.og * o.bx; if (o.kwx) o.d = y.kw * o.kwx;
   if (o.rk) o.d = o.rk * Math.max(1, x.reka.length - 1); if (o.zx) o.d = o.zx * x.zal.length;
   if (o.d) o.d = mod(x, c, o.d, y); if (o.px && y.hp * 2 <= y.max) o.d *= 2; if (o.rz) o.rz = o.rz.map(v => mod(x, c, v, y)); if (K.k === 'X') o.n = koszt(x, c); if (o.nk) o.n = x.zagrane + 1;
@@ -80,14 +80,15 @@ const lecz = (st, kto, v) => { const x = st[kto], h = Math.min(v, x.max - x.hp);
 
 function wyzwol(st, kto, h, gl = 0) {
   const x = st[kto]; if (gl > 2 || st.wyg) return;
-  for (const [q, e] of x.p.gdy) if (q === h) efekt(st, kto, e, { gl: gl + 1, z: '!zestaw' });
+  for (const [q, e, n] of x.p.gdy) if (q === h && !st.wyg) { if (n) zd(st, { t: 'slowo', kto, q: 'syn', n }); efekt(st, kto, e, { gl: gl + 1, z: '!zestaw' }); }
   for (const m of x.moce.slice()) if (m.h === h) { zd(st, { t: 'moc', kto, k: m.k }); efekt(st, kto, m.e, { gl: gl + 1, z: '@' + m.k }); }
 }
 function dzialaj(st, kto, od = 0) { const x = st[kto]; for (let j = od; j < x.zal.length && !st.wyg; j++) { const { k, te, ...z } = x.zal[j]; zd(st, { t: 'zaloga', kto, j, k }); efekt(st, kto, z, { zal: k }); } }
 function zejdz(st, kto, j) { const x = st[kto], z = x.zal.splice(j, 1)[0]; zd(st, { t: 'schodzi', kto, k: z.k }); if (z.te) efekt(st, kto, z.te, { zal: z.k }); }
 function zaciag(st, kto, k, z, te) {
   const x = st[kto]; while (x.zal.length >= ZALOGA_MAX) zejdz(st, kto, 0); z = { ...z }; for (const q of ['d', 'b', 'h']) if (z[q]) z[q] += x.p.zalP;
-  x.zal.push({ k, te, ...z }); zd(st, { t: 'zaciag', kto, k }); wyzwol(st, kto, 'zaciag'); }
+  x.zal.push({ k, te, ...z }); zd(st, { t: 'zaciag', kto, k }); wyzwol(st, kto, 'zaciag');
+  if (!x.zgr && !st.wyg && new Set(x.zal.map(z => z.k)).size >= S.ZGRANA.ile) { x.zgr = 1; zd(st, { t: 'slowo', kto, q: 'syn', n: S.ZGRANA.n }); efekt(st, kto, S.ZGRANA.e, { z: '!zestaw' }); } }
 
 /* jedyny interpreter efektow w pojedynku; c: karta (liczby z licz), bez niej efekt surowy (moc, zaloga, umiejetnosc) */
 function efekt(st, kto, o, q = {}) { const p = zr; zr = q.z || (q.c ? q.c.k : q.zal ? '@' + q.zal : '!inne'); try { efektW(st, kto, o, q); } finally { zr = p; } }
@@ -142,13 +143,17 @@ function koniec(st, kto, bezRuchu) {
   if (st.tura >= MAX_TUR * 2) { const a = st.A.hp / st.A.max, b = st.B.hp / st.B.max; st.wyg = a >= b ? 'A' : 'B'; zd(st, { t: 'czas' }); return true; }
   start(st, inny(kto)); return true;
 }
+/* synergie jak w silnik.js: pierwsza karta rodu w turze, lancuch trzeciej karty i duet; x.rl i x.syn zyja jedna ture */
+function synK(st, kto, r) { const x = st[kto]; if (!x.rl || x.rl._t !== x.tury) { x.rl = { _t: x.tury }; x.syn = {}; } const n = x.rl[r] = (x.rl[r] || 0) + 1; if (n === 1) wyzwol(st, kto, 'p:' + r);
+  if (n === 3 && !st.wyg) { zd(st, { t: 'slowo', kto, q: 'syn', n: S.RODY[r].la[0] }); efekt(st, kto, S.RODY[r].la[1], { z: '!zestaw' }); }
+  for (const [h] of x.p.gdy) if (h.startsWith('du:') && !x.syn[h] && h.split(':').slice(1).every(q => x.rl[q])) { x.syn[h] = 1; wyzwol(st, kto, h); } }
 function graj(st, kto, i) {
   const x = st[kto]; if (st.wyg || st.kto !== kto) return false; const c = x.reka[i]; if (!c) return false; const K = KARTY[c.k], cena = koszt(x, c); if (cena > x.en) return false;
   const o = licz(st, kto, c), war = warunki(x, c), y = st[inny(kto)], okol = { x2: x.x2, wy: y.wy, na: y.na, og: y.og, kw: y.kw, b: x.b, si: x.si, st: x.st, n: x.zagrane };
-  x.en -= cena; if (K.k !== 'X') x.tan = 0; x.reka.splice(i, 1); x.zagrane++; x.rodT.push(K.r);
+  x.en -= cena; if (K.k !== 'X') x.tan = 0; x.reka.splice(i, 1); x.zagrane++; x.rodT.push(K.r); (x.rz = x.rz || {})[K.r] = (x.rz[K.r] || 0) + 1; // rz: karty rodu zagrane w tej walce, nowe pole, w starym stanie moze go nie byc
   zd(st, { t: 'karta', kto, k: c.k, u: c.u, c: okol, atak: K.typ === 'atak' || !!o.d, o: { ...o } }); for (const q of war) zd(st, { t: 'slowo', kto, q });
   efekt(st, kto, o, { c });
-  if (!st.wyg) { wyzwol(st, kto, 'karta'); wyzwol(st, kto, 'r:' + K.r); if (K.k > 5) wyzwol(st, kto, 'droga'); if (!cena) wyzwol(st, kto, 'zero'); if (war.includes('co')) wyzwol(st, kto, 'kombo'); }
+  if (!st.wyg) { wyzwol(st, kto, 'karta'); wyzwol(st, kto, 'r:' + K.r); if (!K.z || K.z[0] !== 'tok') synK(st, kto, K.r); for (const h of new Set(x.p.gdy.map(q => q[0]).filter(h => h.startsWith('co:')))) if (x.zagrane % +h.slice(3) === 0) wyzwol(st, kto, h); if (K.k > 5) wyzwol(st, kto, 'droga'); if (!cena) wyzwol(st, kto, 'zero'); if (war.includes('co')) wyzwol(st, kto, 'kombo'); }
   if (o.moc) { x.moce.push({ k: c.k, h: o.moc[0], e: o.moc[1] }); zd(st, { t: 'moc', kto, k: c.k }); }
   if (o.ec && !c.ec) zeton(x, c.k, c.u, { ec: 1 }); if (o.wr && c.id > 0) x.stos.splice(Math.random() * (x.stos.length + 1) | 0, 0, c); else if (c.id > 0 && !o.ex) x.odrz.push(c);
   return true;

@@ -6,14 +6,14 @@ const S = typeof module !== 'undefined' ? require('./silnik.js') : globalThis.S,
 const JEDN = { // b: gdzie sie szkoli, od: od ktorego poziomu
   majtek:     { n: 'Majtek', o: 'Tani i szybki. Najlepiej działa w kupie.', b: 'koszary', od: 1, m: 1, k: 10, sek: 12, hp: 62, d: 10, co: .9, zas: .8, pr: 2.3 },
   strzelec:   { n: 'Strzelec', o: 'Strzela z daleka, nawet zza muru. Krucha sztuka.', b: 'koszary', od: 1, m: 1, k: 14, sek: 15, hp: 30, d: 10, co: 1, zas: 3.7, pr: 2.2 },
-  osilek:     { n: 'Osiłek', o: 'Idzie prosto na działa i zbiera kule za innych.', b: 'koszary', od: 2, m: 4, k: 55, sek: 45, hp: 420, d: 24, co: 1.4, zas: .9, pr: 1.6, cel: 'obrona', gr: .5 },
-  bombiarz:   { n: 'Bombiarz', o: 'Biegnie do muru i wysadza się razem z nim.', b: 'koszary', od: 2, m: 2, k: 30, sek: 25, hp: 38, d: 60, co: 1, zas: .8, pr: 2.9, cel: 'mur' },
-  medyk:      { n: 'Medyczka', o: 'Nie walczy, tylko leczy wszystkich dookoła siebie.', b: 'koszary', od: 3, m: 4, k: 70, sek: 50, hp: 150, d: 15, co: 1, zas: 3, pr: 1.9, cel: 'swoi' },
-  harpunnik:  { n: 'Harpunnik', o: 'Rzuca najdalej z całej piechoty, a harpun przechodzi na wylot.', b: 'koszary', od: 4, m: 3, k: 60, sek: 40, hp: 95, d: 40, co: 1.9, zas: 5.2, pr: 1.9 },
-  dobosz:     { n: 'Dobosz', o: 'Kto słyszy jego bęben, biegnie szybciej i bije o 30% mocniej.', b: 'koszary', od: 5, m: 4, k: 95, sek: 60, hp: 190, d: 30, co: 1, zas: 3.6, pr: 2, cel: 'swoi' },
+  osilek:     { n: 'Osiłek', o: 'Idzie prosto na działa i zbiera kule za innych.', b: 'koszary', od: 2, m: 4, k: 55, sek: 45, hp: 470, d: 24, co: 1.4, zas: .9, pr: 1.6, cel: 'obrona', gr: .5 },
+  bombiarz:   { n: 'Bombiarz', o: 'Biegnie do muru i wysadza się razem z nim.', b: 'koszary', od: 2, m: 1, k: 14, sek: 12, hp: 60, d: 85, co: 1, zas: .8, pr: 2.9, cel: 'mur' },
+  medyk:      { n: 'Medyczka', o: 'Nie walczy, tylko leczy wszystkich dookoła siebie.', b: 'koszary', od: 3, m: 4, k: 70, sek: 50, hp: 150, d: 13, co: 1, zas: 3, pr: 1.9, cel: 'swoi' },
+  harpunnik:  { n: 'Harpunnik', o: 'Rzuca najdalej z całej piechoty, a harpun przechodzi na wylot.', b: 'koszary', od: 4, m: 3, k: 60, sek: 40, hp: 95, d: 37, co: 1.9, zas: 5.2, pr: 1.9 },
+  dobosz:     { n: 'Dobosz', o: 'Kto słyszy jego bęben, biegnie szybciej i bije o 30% mocniej.', b: 'koszary', od: 5, m: 4, k: 80, sek: 50, hp: 240, d: 30, co: 1, zas: 4.2, pr: 2, cel: 'swoi' },
   krab:       { n: 'Krab pancerny', o: 'Kule odbijają się od skorupy: pociski zadają mu połowę obrażeń.', b: 'zwierzyniec', od: 1, m: 3, k: 45, sek: 32, hp: 250, d: 19, co: 1.1, zas: .9, pr: 1.6, panc: .5, gr: .45 },
-  malpa:      { n: 'Małpa', o: 'Przeskakuje mury i kradnie złoto prosto ze składów.', b: 'zwierzyniec', od: 2, m: 2, k: 35, sek: 25, hp: 88, d: 13, co: .7, zas: .8, pr: 3.1, cel: 'sklad', skok: 1 },
-  papuga:     { n: 'Papuga', o: 'Lata nad murami i zrzuca bomby. Trafią ją wieże, balisty i strzelcy.', b: 'zwierzyniec', od: 3, m: 3, k: 60, sek: 40, hp: 75, d: 34, co: 1.5, zas: .5, pr: 2.8, lot: 1.3, obsz: 1.1 },
+  malpa:      { n: 'Małpa', o: 'Przeskakuje mury i kradnie złoto prosto ze składów.', b: 'zwierzyniec', od: 2, m: 2, k: 28, sek: 20, hp: 112, d: 18, co: .7, zas: .8, pr: 3.1, cel: 'sklad', skok: 1 },
+  papuga:     { n: 'Papuga', o: 'Lata nad murami i zrzuca bomby. Trafią ją wieże, balisty i strzelcy.', b: 'zwierzyniec', od: 3, m: 3, k: 60, sek: 40, hp: 80, d: 38, co: 1.5, zas: .5, pr: 2.8, lot: 1.3, obsz: 1.1 },
   zolw:       { n: 'Żółw z armatą', o: 'Chodząca forteca. Wolny i twardy, strzela z grzbietu do dział.', b: 'zwierzyniec', od: 4, m: 8, k: 150, sek: 95, hp: 980, d: 36, co: 2.1, zas: 4, pr: 1.05, cel: 'obrona', poc: 'kula', obsz: .8, gr: .7 },
   osmiornica: { n: 'Ośmiornica', o: 'Oplata działo mackami. Trzymane działo nie strzela.', b: 'zwierzyniec', od: 5, m: 10, k: 220, sek: 130, hp: 860, d: 58, co: 1.3, zas: 1.3, pr: 1.6, cel: 'obrona', trzyma: 1.9, gr: .7 },
   taran:      { n: 'Taran', o: 'Przebija mury prosto do Twierdzy. Gdy się rozpadnie, wybiega z niego trzech majtków.', b: 'warsztat', od: 1, m: 5, k: 75, sek: 60, hp: 540, d: 62, co: 1.5, zas: .8, pr: 1.5, cel: 'zamek', mur: 6, gr: .6, panc: .25 },
@@ -77,7 +77,7 @@ const zostaloS = (s, b, t = Date.now()) => { const q = kolJ(s, b); return q.l.re
 const szkolPerly = (s, b, t) => Math.max(1, Math.ceil(zostaloS(s, b, t) / 120000));
 function szkolSzybko(s, b, t = Date.now()) { const p = szkolPerly(s, b, t), q = kolJ(s, b); if (!q.l.length || s.p < p) return false; s.p -= p; q.l.forEach(k => gotowyJ(s, k)); q.l = []; return true; }
 function cofnijJ(s, k) { const q = kolJ(s, JEDN[k].b), i = q.l.lastIndexOf(k); if (i >= 0) { q.l.splice(i, 1); s.g += JEDN[k].k; if (!i) q.t = Date.now(); return 1; } if (!s.woj[k]) return 0; s.woj[k]--; s.g += JEDN[k].k / 2 | 0; return 2; }
-const kosztUJ = (s, k) => { const l = poziomJ(s, k); return l >= 7 ? null : [60 * 2 ** (l - 1) * (1 + (JEDN[k].od - 1) * .3) | 0, 2 * l]; };
+const kosztUJ = (s, k) => { const l = poziomJ(s, k); return l >= 7 ? null : [[80, 200, 550, 1400, 3500, 8000][l - 1] * (1 + (JEDN[k].od - 1) * .3) / 10 * 10 | 0, 0]; }; // samo zloto
 const czemuNieU = (s, k) => { const c = kosztUJ(s, k); return !c ? 'max' : !dostJ(s, k) ? 'Niedostępne' : s.b[JEDN[k].b] <= poziomJ(s, k) ? `${S.BUDYNKI[JEDN[k].b].n}, poziom ${poziomJ(s, k) + 1}` : s.g < c[0] || s.p < c[1] ? 'Za mało' : ''; };
 function ulepszJ(s, k) { if (czemuNieU(s, k)) return false; const c = kosztUJ(s, k); s.g -= c[0]; s.p -= c[1]; s.wul[k] = poziomJ(s, k) + 1; return true; }
 
@@ -205,7 +205,7 @@ let WODA = null;
 const wodaM = () => WODA || (WODA = Uint8Array.from({ length: S.GX * S.GY }, (_, c) => S.ladT(c % S.GX, c / S.GX | 0) ? 0 : 1));
 const PLEMIE = [[], ['majtek', 'strzelec'], ['osilek', 'bombiarz'], ['krab', 'malpa'], ['medyk', 'papuga', 'taran'], ['harpunnik', 'zolw', 'dzialo'], ['balon', 'dobosz'], ['osmiornica', 'rakiety']];
 function armiaN(TH, n, los) { // wojsko napastnikow rosnie z Twierdza i z liczba odpartych napadow
-  const typy = [].concat(...PLEMIE.slice(1, Math.min(7, TH) + 1)), a = {}; let m = 12 + 6 * Math.min(TH, 6) + 2 * Math.max(0, TH - 6) + Math.min(16, 1.5 * n);
+  const typy = [].concat(...PLEMIE.slice(1, Math.min(7, TH) + 1)), a = {}; let m = (TH < 2 ? 2 : 12) + 6 * Math.min(TH, 6) + 2 * Math.max(0, TH - 6) + Math.min(16, 1.5 * n);
   for (let p = 0; m > 0 && p < 200; p++) { const k = typy[los() * typy.length | 0], c = JEDN[k].m; if (c > m) continue; a[k] = (a[k] || 0) + 1; m -= c; } return a; }
 function najazdW(s, nap, los) { const TH = s.b.twierdza; return { n: 'Twoja wyspa', o: '', dom: 1, lv: 1 + .25 * (TH - 1), PX: S.GX, PY: S.GY, LIM: 150, u: nap.uk || uklad(s), woda: wodaM(), tlo: 1, lup: { g: 0, d: 0, p: 0 } }; }
 const LOS = z => () => (z = (z * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;

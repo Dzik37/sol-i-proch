@@ -7,17 +7,41 @@ const kart = n => ile(n, 'kartę', 'karty', 'kart'), zn = v => v > 0 ? '+' + v :
 /* zakres ma znaczenie tylko tam, gdzie efekt trafia wroga */
 const RUM = { start: 1, krok: 1, max: 10, zapas: 2 };
 
-/* k kolor, b zestawy: tyle kart rodu w talii daje taka zasade */
+/* k kolor, b zestawy: tyle kart rodu w talii daje taka zasade, la lancuch: trzecia karta rodu w jednej turze (dziala w kazdej talii) */
 const RODY = {
-  proch:  { n: 'Proch', d: 'Prochu', k: '#e0522e', ik: 'ogien', o: 'Ogień i wybuchy', b: [[5, { ogP: 1 }], [9, { gdy: [['start', { og: 5, all: 1 }]] }]] },
-  ostrze: { n: 'Ostrza', d: 'Ostrzy', k: '#b22a48', ik: 'krew', o: 'Broń, noże i krwawienie', b: [[5, { gdy: [['start', { bron: [2, 3] }]] }], [9, { kwP: 1 }]] },
-  zelazo: { n: 'Żelazo', d: 'Żelaza', k: '#51677f', ik: 'pancerz', o: 'Osłona i pancerz', b: [[5, { gdy: [['start', { pa: 5 }]] }], [9, { gdy: [['tura', { pa: 2 }]] }]] },
-  morze:  { n: 'Morze', d: 'Morza', k: '#1487b8', ik: 'fala', o: 'Dobieranie kart i wielkie fale', b: [[5, { gdy: [['start', { dr: 1 }]] }], [9, { gdy: [['r:morze', { b: 3 }]] }]] },
-  rum:    { n: 'Rum', d: 'Rumu', k: '#c07a1c', ik: 'rum', o: 'Leczenie i ryzyko na krawędzi', b: [[5, { gdy: [['start', { en: 1 }]] }], [9, { gdy: [['tura', { h: 3 }]] }]] },
-  zaloga: { n: 'Załoga', d: 'Załogi', k: '#2f8a52', ik: 'zaloga', o: 'Ludzie, którzy walczą co turę', b: [[5, { gdy: [['start', { maj: 1 }]] }], [9, { zalP: 1 }]] },
-  klatwa: { n: 'Klątwa', d: 'Klątwy', k: '#7141a3', ik: 'strach', o: 'Osłabianie wrogów i mroczne pakty', b: [[5, { gdy: [['start', { st: 1, all: 1 }]] }], [9, { gdy: [['start', { kw: 2, all: 1 }]] }]] },
-  skarb:  { n: 'Skarb', d: 'Skarbu', k: '#a8871a', ik: 'g', o: 'Złoto i sztuczki z kartami', b: [[5, { zlP: 20 }], [9, { gdy: [['start', { wyp: '*' }]] }]] }
+  proch:  { n: 'Proch', d: 'Prochu', k: '#e0522e', ik: 'ogien', o: 'Ogień i wybuchy', b: [[5, { ogP: 1 }], [9, { gdy: [['start', { og: 5, all: 1 }]] }], [13, { gdy: [['p:proch', { og: 4, all: 1 }]] }]], la: ['Reakcja łańcuchowa', { d: 6, all: 1 }] },
+  ostrze: { n: 'Ostrza', d: 'Ostrzy', k: '#b22a48', ik: 'krew', o: 'Broń, noże i krwawienie', b: [[5, { gdy: [['start', { bron: [2, 3] }]] }], [9, { kwP: 1 }], [13, { gdy: [['p:ostrze', { d: 6, kw: 1 }]] }]], la: ['Krwawa seria', { kw: 3 }] },
+  zelazo: { n: 'Żelazo', d: 'Żelaza', k: '#51677f', ik: 'pancerz', o: 'Osłona i pancerz', b: [[5, { gdy: [['start', { pa: 5 }]] }], [9, { gdy: [['tura', { pa: 2 }]] }], [13, { gdy: [['tura', { kl: 1 }]] }]], la: ['Mur tarcz', { pa: 6 }] },
+  morze:  { n: 'Morze', d: 'Morza', k: '#1487b8', ik: 'fala', o: 'Dobieranie kart i wielkie fale', b: [[5, { gdy: [['start', { dr: 1 }]] }], [9, { gdy: [['r:morze', { b: 3 }]] }], [13, { gdy: [['p:morze', { en: 1 }]] }]], la: ['Wielki przypływ', { dr: 2 }] },
+  rum:    { n: 'Rum', d: 'Rumu', k: '#c07a1c', ik: 'rum', o: 'Leczenie i ryzyko na krawędzi', b: [[5, { gdy: [['start', { en: 1 }]] }], [9, { gdy: [['tura', { h: 3 }]] }], [13, { gdy: [['tura', { en: 1 }]] }]], la: ['Następna kolejka', { en: 2 }] },
+  zaloga: { n: 'Załoga', d: 'Załogi', k: '#2f8a52', ik: 'zaloga', o: 'Ludzie, którzy walczą co turę', b: [[5, { gdy: [['start', { maj: 1 }]] }], [9, { zalP: 1 }], [13, { zalM: 1 }]], la: ['Wszystkie ręce', { roz: 1 }] },
+  klatwa: { n: 'Klątwa', d: 'Klątwy', k: '#7141a3', ik: 'strach', o: 'Osłabianie wrogów i mroczne pakty', b: [[5, { gdy: [['start', { st: 1, all: 1 }]] }], [9, { gdy: [['start', { kw: 2, all: 1 }]] }], [13, { gdy: [['tura', { kw: 1, all: 1 }]] }]], la: ['Litania', { st: 1, wy: 2, all: 1 }] },
+  skarb:  { n: 'Skarb', d: 'Skarbu', k: '#a8871a', ik: 'g', o: 'Rum, dobieranie i tanie karty', b: [[5, { gdy: [['start', { tn: 2 }]] }], [9, { gdy: [['start', { wyp: '*' }]] }], [13, { gdy: [['p:skarb', { dr: 1, tn: 1 }]] }]], la: ['Złota passa', { dr: 1, tn: 2 }] }
 };
+/* duety: po DUET_ILE kart obu rodow w talii; raz na ture, gdy zagrasz karty obu rodow. r rody, i symbol, e efekt */
+const DUET_ILE = 4, DUETY = [
+  { id: 'grog', n: 'Wybuchowy grog', r: ['proch', 'rum'], i: 'ogien', e: { og: 4, all: 1 } },
+  { id: 'kule', n: 'Złote kule', r: ['proch', 'skarb'], i: 'g', e: { d: 8 } },
+  { id: 'dzialo', n: 'Okute działo', r: ['proch', 'zelazo'], i: 'pancerz', e: { d: 4, b: 5 } },
+  { id: 'fechtunek', n: 'Pijany fechtunek', r: ['ostrze', 'rum'], i: 'rum', e: { d: 6, h: 2 } },
+  { id: 'abordaz', n: 'Na abordaż!', r: ['ostrze', 'zaloga'], i: 'zaloga', e: { d: 3, ro1: 1 } },
+  { id: 'krew', n: 'Klątwa krwi', r: ['ostrze', 'klatwa'], i: 'krew', e: { kw: 2 } },
+  { id: 'straz', n: 'Żelazna straż', r: ['zelazo', 'zaloga'], i: 'pancerz', e: { pa: 5 } },
+  { id: 'fala', n: 'Pancerna fala', r: ['zelazo', 'morze'], i: 'fala', e: { d: 4, b: 5 } },
+  { id: 'topielcy', n: 'Zew topielców', r: ['morze', 'klatwa'], i: 'strach', e: { d: 3, st: 1, all: 1 } },
+  { id: 'glebiny', n: 'Skarb z głębin', r: ['morze', 'skarb'], i: 'fala', e: { dr: 1 } },
+  { id: 'szanty', n: 'Szanty do rana', r: ['rum', 'zaloga'], i: 'rum', e: { h: 4, zsi: 1 } },
+  { id: 'zloto', n: 'Przeklęte złoto', r: ['klatwa', 'skarb'], i: 'g', e: { wy: 1, d: 4 } }
+];
+/* kapitan i jego dwa rody: od KAP_ILE kart rodu w talii */
+const KAP_ILE = 6, KAPRODY = [
+  { id: 'ogn1', kl: 'ogn', r: 'proch', n: 'Mistrz ognia', i: 'ogien', m: ['p:proch', { og: 3 }] }, { id: 'ogn2', kl: 'ogn', r: 'rum', n: 'Gorzelnik', i: 'rum', m: ['p:rum', { og: 4 }] },
+  { id: 'abd1', kl: 'abd', r: 'ostrze', n: 'Szybkie ręce', i: 'krew', m: ['p:ostrze', { dn: 1 }] }, { id: 'abd2', kl: 'abd', r: 'skarb', n: 'Kieszonkowiec', i: 'g', m: ['p:skarb', { dn: 1, b: 2 }] },
+  { id: 'pan1', kl: 'pan', r: 'zelazo', n: 'Żywy taran', i: 'pancerz', m: ['p:zelazo', { d: 5 }] }, { id: 'pan2', kl: 'pan', r: 'morze', n: 'Wilk morski', i: 'fala', m: ['p:morze', { d: 5 }] },
+  { id: 'her1', kl: 'her', r: 'zaloga', n: 'Urodzony dowódca', i: 'zaloga', m: ['zaciag', { ro1: 1 }] }, { id: 'her2', kl: 'her', r: 'klatwa', n: 'Kapitan umarłych', i: 'strach', m: ['p:klatwa', { ro1: 1 }] }
+];
+/* zaloga + zaloga: trzy rozne osoby naraz na pokladzie, raz na walke */
+const ZGRANA = { id: 'zgrana', n: 'Zgrana załoga', i: 'zaloga', ile: 3, e: { zsi: 1, roz: 1 } };
 /* l limit kopii w talii, w waga w losowaniu, rozb bursztyn za rozbicie, two cena wykucia */
 const RZAD = [
   { n: 'Zwykła', l: 3, w: 60, rozb: 5, two: 25 }, { n: 'Rzadka', l: 3, w: 30, rozb: 12, two: 60 },
@@ -49,10 +73,11 @@ const EFEKTY = {
   px: [() => '×2 w rannego', 'Podwójne obrażenia, gdy wrogowi została najwyżej połowa życia.'],
   kb: [v => `+${v} za kartę przed nią`, 'Zagraj ją na koniec tury: rośnie z każdą wcześniejszą kartą.'],
   rk2: [v => `+${v} za każdą kartę ${RODY[v[0]].d} w ręce`.replace(`+${v} `, `+${v[1]} `), 'Każdy cios rośnie z kartami tego rodu, które trzymasz w ręce.'],
+  ro: [v => `+${v[1]} za każdą zagraną kartę ${RODY[v[0]].d}`, 'Rośnie przez całą walkę: liczą się karty tego rodu zagrane przed nią.'],
   zs: [v => `+1 za każde ${v} złota z tej walki`, 'Liczy się złoto, które karty dały Ci w tej walce.'],
   ssie: [() => 'Leczy pół ciosu', 'Leczysz się o połowę obrażeń, które naprawdę zadasz.'],
   ogc: [v => `Każdy cios podpala za ${v}`], kwc: [v => `Każdy cios: krwawienie ${v}`],
-  zab: [v => `Za zabicie: rum +${v[0]}, złoto +${v[1]}`, 'Nagroda należy się tylko za wykończenie wroga tą kartą.'],
+  zab: [v => `Za zabicie: rum +${v[0]}, dobierz ${kart(v[1])}`, 'Nagroda należy się tylko za wykończenie wroga tą kartą.'],
   bron: [v => `Broń ${v[0]} na ${ile(v[1], 'cios', 'ciosy', 'ciosów')}`, 'Broń trzyma kapitan. Raz na turę uderzasz nią za darmo: stuknij jej znaczek. Nowa broń zastępuje starą.'],
   bro: [v => `Broń +${v}`, 'Wzmacnia broń w ręku. Jeśli jej nie masz, dostajesz nóż na 2 użycia.'],
   b: [(v, o) => `Osłona ${v}`, 'Osłona pochłania ciosy do Twojej następnej tury.'],
@@ -98,20 +123,20 @@ const EFEKTY = {
   zl: [v => `Złoto +${v}`], ex: [() => '', 'Działa raz na walkę.']
 };
 const HASLA = { start: 'Na początku walki', tura: 'Co turę', karta: 'Po każdej karcie', pada: 'Gdy wróg padnie', umiej: 'Po użyciu mocy klasy', zaciag: 'Gdy ktoś dołącza do załogi', krew: 'Gdy własna karta zabiera Ci życie', toast: 'Gdy zostawisz rum na potem', cios: 'Gdy wróg Cię zrani', bron: 'Po ciosie bronią', droga: 'Po karcie za 6 lub więcej', zero: 'Po karcie za 0', kombo: 'Gdy zadziała Kombo' };
-const HASLO = h => h.startsWith('r:') ? `Po każdej karcie ${RODY[h.slice(2)].d}` : h.startsWith('co:') ? `Co ${h.slice(3)}. karta w turze` : HASLA[h];
+const HASLO = h => h.startsWith('p:') ? `Pierwsza karta ${RODY[h.slice(2)].d} w turze` : h.startsWith('du:') ? h.split(':').slice(1).map(r => RODY[r].n).join(' i ') + ' w jednej turze' : h.startsWith('r:') ? `Po każdej karcie ${RODY[h.slice(2)].d}` : h.startsWith('co:') ? `Co ${h.slice(3)}. karta w turze` : HASLA[h];
 const opisE = (o, ciag) => Object.keys(EFEKTY).filter(k => o[k] !== undefined && o[k] !== 0).map(k => EFEKTY[k][0](o[k], o)).filter(Boolean).join(ciag ? ', ' : '<br>');
 /* liczby w zasadach: naP = dotyczy wrogow */
 const LICZBY = {
   hp: v => `${zn(v)} życia`, sila: v => `Ciosy ${zn(v)}`, garda: v => `Osłona z kart ${zn(v)}`, ogP: v => `Ogień, który nakładasz, ${zn(v)}`, kwP: v => `Krwawienie, które nakładasz, ${zn(v)}`, paP: v => `Pancerz z kart ${zn(v)}`, zalP: v => `Nowa załoga działa o ${v} mocniej`,
-  ogS: () => 'Ogień na wrogach słabnie wolniej', dob0: v => `Na start ${zn(v)} ${Math.abs(v) === 1 ? 'karta' : 'karty'}`, dobT: v => `Co turę ${zn(v)} karta`, zapas: v => `Na następną turę odłożysz o ${v} rumu więcej`, zlP: v => `${zn(v)}% złota z rejsu`, cio: v => `Cięcie zadaje ${v} więcej`, pier: v => `Pierwszy atak w turze zadaje ${v} więcej`, odp: v => `Po każdej walce leczysz ${v}`, tan7: v => `Karty za 7 lub więcej są tańsze o ${v}`, zalM: v => `Na pokładzie mieści się o ${v} osobę więcej`,
+  ogS: () => 'Ogień na wrogach słabnie wolniej', ogA: v => `Płonący wrogowie biją o ${v}% słabiej`, dob0: v => `Na start ${zn(v)} ${Math.abs(v) === 1 ? 'karta' : 'karty'}`, dobT: v => `Co turę ${zn(v)} karta`, zapas: v => `Na następną turę odłożysz o ${v} rumu więcej`, zlP: v => `${zn(v)}% złota z rejsu`, cio: v => `Cięcie zadaje ${v} więcej`, pier: v => `Pierwszy atak w turze zadaje ${v} więcej`, odp: v => `Po każdej walce leczysz ${v}`, tan7: v => `Karty za 7 lub więcej są tańsze o ${v}`, zalM: v => `Na pokładzie mieści się o ${v} osobę więcej`,
   whp: v => `Wrogowie mają o ${v}% więcej życia`, wa: v => `Wrogowie biją o ${v}% mocniej`, wb: v => `Wrogowie zaczynają z ${v} osłony`, wsi: v => `Wrogowie zaczynają z siłą ${v}`, wkl: v => `Wrogowie mają kolce ${v}`, wh: v => `Wrogowie leczą ${v} co turę`, rumK: v => `Pierwsza tura bez rumu`, rek: v => `Ręka mieści o ${v} karty mniej`
 };
 const opisM = m => [...Object.keys(m).filter(k => LICZBY[k]).map(k => LICZBY[k](m[k])), ...(m.gdy || []).map(([h, e]) => `${HASLO(h)}: ${opisE(e, 1).toLowerCase()}`)].join('. ');
 
 /* zasady klas: c = cecha, mi = mistrzostwo, rosnie od wygranych ta klasa i nie ma konca (co poziom +1 zycia) */
 const CECHY = {
-  ogn: { m: { ogS: 1 }, mi: [[2, { gdy: [['start', { og: 3, all: 1 }]] }], [4, { hp: 6 }], [6, { ogP: 1 }], [9, { gdy: [['droga', { og: 6 }]] }], [12, { gdy: [['r:proch', { d: 2 }]] }]] },
-  abd: { m: { gdy: [['co:3', { d: 6 }]] }, mi: [[2, { gdy: [['start', { dn: 1 }]] }], [4, { hp: 6 }], [6, { gdy: [['bron', { b: 3 }]] }], [9, { dob0: 1 }], [12, { gdy: [['kombo', { kw: 1 }]] }]] },
+  ogn: { m: { ogS: 1, ogA: 15 }, mi: [[2, { gdy: [['start', { og: 3, all: 1 }]] }], [4, { hp: 6 }], [6, { ogP: 1 }], [9, { gdy: [['droga', { og: 6 }]] }], [12, { gdy: [['r:proch', { d: 2 }]] }]] },
+  abd: { m: { gdy: [['co:3', { d: 5 }]] }, mi: [[2, { gdy: [['start', { dn: 1 }]] }], [4, { hp: 6 }], [6, { gdy: [['bron', { b: 3 }]] }], [9, { dob0: 1 }], [12, { gdy: [['kombo', { kw: 1 }]] }]] },
   pan: { m: {}, mi: [[2, { gdy: [['start', { pa: 4 }]] }], [4, { hp: 10 }], [6, { garda: 1 }], [9, { gdy: [['tura', { pa: 1 }]] }], [12, { gdy: [['cios', { kl: 1 }]] }]] },
   her: { m: {}, mi: [[2, { gdy: [['zaciag', { b: 3 }]] }], [4, { hp: 6 }], [6, { zalP: 1 }], [9, { gdy: [['start', { maj: 1 }]] }], [12, { zalM: 1 }]] }
 };
@@ -154,6 +179,6 @@ const SKRZYNIE = { zwykla: { n: 'Skrzynka marynarza', koszt: [180, 0, 0], ile: 4
 /* pasat: co tydzien inne dwa rody sa modne. Ich ciosy i oslony sa mocniejsze, wiec warto przebudowac talie */
 const PASAT = { d: 2, b: 2 };
 
-const API = { RUM, RODY, RZAD, WARUNKI, EFEKTY, HASLA, HASLO, LICZBY, CECHY, TALIZMANY, PAMIATKI, KLATWY, SLAWA, slawaDo, ZLECENIA, ZLEC_NAG, SKRZYNIE, PASAT, opisE, opisM, ile, kart };
+const API = { RUM, RODY, RZAD, WARUNKI, EFEKTY, HASLA, HASLO, LICZBY, CECHY, TALIZMANY, PAMIATKI, KLATWY, SLAWA, slawaDo, ZLECENIA, ZLEC_NAG, SKRZYNIE, PASAT, DUET_ILE, DUETY, KAP_ILE, KAPRODY, ZGRANA, opisE, opisM, ile, kart };
 if (typeof module !== 'undefined') module.exports = API; else root.DANE = API;
 })(typeof window !== 'undefined' ? window : globalThis);

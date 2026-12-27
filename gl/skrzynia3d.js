@@ -1,0 +1,24 @@
+/* Otwieranie skrzyni w 3D. Skrzynia stoi tam, gdzie na ekranie jest wskazany element (cel), więc układ ustala sam CSS.
+   SKRZ3D.pokaz(gdzie, cel, typ 0–3) → true, gdy 3D działa; stuk(0..1); otworz(kolor łupu); koniec() oddaje płótno poprzedniej scenie. */
+import * as THREE from 'three';
+import { skrzynka } from './budynki.js'; import { Rig } from './kit.js';
+import { R3, swiatlo, Czastki, tw, E } from './swiat.js';
+const KOL = ['#ffe2a0', '#6fd8ff', '#d79bff', '#ffd23e'], SZER = 1.55, K = { zywe: true }; let q, sw, pod, cel = null, gdzie = null, przed = null, straz = 0, blask = 0, x0 = .5, y0 = .45, w0 = .5, nr = 0;
+function buduj() {
+  const S = K.S = new THREE.Scene(); K.C = new THREE.PerspectiveCamera(28, 1, .1, 60); swiatlo(S, { poz: [-3, 8, 6], zas: 4, map: 1024, sila: 2.4 }); K.F = new Czastki(S, 400);
+  sw = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthWrite: false, depthTest: false, uniforms: { t: { value: 0 }, k: { value: new THREE.Color() }, s: { value: 0 }, a: { value: 1 }, o: { value: new THREE.Vector2() } }, vertexShader: 'varying vec2 u;void main(){u=position.xy;gl_Position=vec4(position.xy,1.,1.);}', fragmentShader: 'varying vec2 u;uniform float t,s,a;uniform vec2 o;uniform vec3 k;void main(){vec2 p=u-o;p.x*=a;float r=length(p),f=atan(p.y,p.x);float z=smoothstep(.25,.75,sin(f*9.+t*.35)*.5+.5);vec3 c=mix(vec3(.05,.13,.27),vec3(.012,.035,.09),smoothstep(.1,1.6,r));c+=k*(z*(.05+s*.3)*smoothstep(1.5,.12,r)+(.08+s*.42)*smoothstep(.8,0.,r));gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}' }));
+  sw.renderOrder = -20; sw.frustumCulled = false; S.add(sw); pod = new THREE.Mesh(new THREE.CircleGeometry(1.5, 48), new THREE.MeshStandardMaterial({ color: '#1f4670', roughness: .8 })); pod.rotation.x = -Math.PI / 2; pod.receiveShadow = true; S.add(pod);
+}
+/* płótno jest jedno: gdyby ekran pod spodem odebrał je przy odświeżaniu, zabieramy je z powrotem */
+const wez = () => { if (GL3.scena !== K) przed = GL3.scena && { el: GL3.c.parentNode, sc: GL3.scena }; GL3.pokaz(gdzie, K); };
+function ustaw(l = 1) { if (!cel?.isConnected) return; const a = gdzie.getBoundingClientRect(), b = cel.getBoundingClientRect(); if (!a.width || !b.width) return; x0 += ((b.left + b.width / 2 - a.left) / a.width - x0) * l; y0 += ((b.top + b.height * .55 - a.top) / a.height - y0) * l; w0 += (b.width / a.height - w0) * l; // szerokość celu w wysokościach ekranu
+  const D = SZER * 1.32 / (Math.max(.05, w0) * 2 * Math.tan(14 * Math.PI / 180)), C = K.C, F = 1000, A = C.aspect; C.position.set(0, D * .4, D * .92); C.lookAt(0, .5, 0); C.setViewOffset(F * A, F, (.5 - x0) * F * A, (.5 - y0) * F, F * A, F); sw.material.uniforms.o.value.set(x0 * 2 - 1, 1 - y0 * 2); }
+K.krok = dt => { const U = sw.material.uniforms; U.t.value += dt; ustaw(Math.min(1, dt * 7)); U.s.value += (blask - U.s.value) * Math.min(1, dt * 6); if (blask >= 1 && Math.random() < .3) K.F.dodaj((Math.random() - .5) * .9, .6, (Math.random() - .5) * .4, { typ: 3, k: '#' + U.k.value.getHexString(), r: .13, z0: 1.4, vy: 1.2, vx: (Math.random() - .5) * .7, vo: 3 }); K.F.krok(dt, R3.R.domElement.height); };
+K.rozmiar = (w, h) => { K.C.aspect = w / h; sw.material.uniforms.a.value = w / h; ustaw(); };
+window.SKRZ3D = {
+  pokaz(g, c, typ) { if (!window.GL3?.ok) return false; if (!K.S) buduj(); gdzie = g; cel = c; const n = ++nr; q?.usun(); q = new Rig(skrzynka(typ)); K.S.add(q.o); q.o.rotation.y = -.35; blask = 0; sw.material.uniforms.s.value = 0; sw.material.uniforms.k.value.set(KOL[typ]); wez(); ustaw(); clearInterval(straz); straz = setInterval(() => { if (!gdzie?.isConnected) this.koniec(); else if (GL3.scena !== K) wez(); }, 250);
+    q.o.position.y = 4; tw(520, u => { if (n === nr) q.o.position.y = 4 * (1 - u); }, E.we).then(() => { if (n !== nr) return; K.F.kurz(0, 0, 0, 12, 1, '#9ec4e8'); tw(300, u => { if (n !== nr) return; const s = 1 - Math.sin(u * Math.PI) * .18; q.o.scale.set(2 - s, s, 2 - s); }, E.lin); }); return true; },
+  stuk(p) { const n = nr; blask = p * .55; K.F.gwiazdy(0, .75, .3, 6 + p * 8); tw(300, u => { if (n !== nr) return; const f = Math.sin(u * Math.PI); q.o.rotation.z = Math.sin(u * 19) * .1 * (1 - u); q.o.scale.set(1 + f * .1, 1 - f * .14, 1 + f * .1); q.k.wieko.rotation.x = -f * .22 * p; }, E.lin); },
+  otworz(k) { const n = nr; blask = 1; if (k) sw.material.uniforms.k.value.set(k); K.F.wybuch(0, .8, .1, .7, ['#fff', k || '#ffd23e', '#ffd23e']); K.F.gwiazdy(0, .9, 0, 34); tw(420, u => { if (n !== nr) return; q.k.wieko.rotation.x = -2 * u; const s = Math.sin(Math.min(1, u) * Math.PI) * .1; q.o.scale.set(1 + s, 1 + s, 1 + s); }, E.hop); },
+  koniec() { clearInterval(straz); nr++; const z = GL3.scena === K; gdzie = cel = null; if (z) { if (przed?.el?.isConnected) GL3.pokaz(przed.el, przed.sc); else GL3.schowaj(K); } przed = null; }
+};

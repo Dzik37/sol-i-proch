@@ -243,3 +243,5 @@ window.AN = {
   traf(k, rodz) { const p = srodek(k); cialo(k, [{ filter: 'brightness(2.2)' }, { filter: 'none' }], 240); drobiny(p, rodz === 'og' ? ['#ff8a2c', '#ffd84f'] : rodz === 'kl' ? ['#b08be0', '#fff'] : ['#fff', '#ffd84f', '#ff6a55'], 9, 15); }, wstrzas, srodek, ATAK, CIOS, ZAGRAJ
 };
 }
+/* gdy jest 3D, te same nazwy prowadzą do sceny z gl/walka3d.js; ta wersja zostaje jako zapas */
+window.podlaczAN = () => { window.podlaczAN = null; const f = WALKA3D.fasada({ ...AN }, { get POZ() { return POZ; }, get S() { return S; } }); Object.defineProperties(AN, Object.getOwnPropertyDescriptors(f)); /* ten sam obiekt: rywale.js trzyma do niego odnośnik */ try { window.GRA?.w && GRA.w3(); } catch (e) { console.warn(e); } }; if (window.WALKA3D) podlaczAN();

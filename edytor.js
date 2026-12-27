@@ -18,9 +18,10 @@ function elH(e, M, kl = '') {
   const o = wW(e), a = POZ.bu[o.n]; if (!a) return ''; const z = warB(o.P) + (kl ? 1500 : 0); let h = `<i class="bud" style="${boxB(a, o.P)};z-index:${z}"><i style="${klB(o.n, o.f)}"></i></i>`;
   if (e.k === 'mur' && M) { const mur = (x, y) => { const q = M[y * S.GX + x]; return typeof q === 'number' && el(q).k === 'mur'; }; if (mur(e.x + 1, e.y)) h += `<i class="bud" style="${boxB(a, o.P)};z-index:${z - 1}"><i style="${klB(o.n, o.f + 1)}"></i></i>`; if (mur(e.x, e.y + 1)) h += `<i class="bud" style="${boxB(a, o.P)};z-index:${z + 1}"><i style="${klB(o.n, o.f + 2)}"></i></i>`; }
   return `<div class="ee ${kl}" data-e="${e.id}">${stopaH(e.k, e.x, e.y, kl ? kl.split(' ')[0] : 'st')}${h}</div>`; }
-function rysuj() { const W = $('#edw'); if (!W) return; const M = mapaE(); W.innerHTML = stoja().map(e => elH(e, M, ed.sel.has(e.id) ? 'wy' : '')).join(''); panel(); }
+function rysuj() { const W = $('#edw'); if (!W) return; if (U.W3J()) { WYSPA3D.odswiez(); return panel(); } // w 3D budynki, kratki i niesiony budynek rysuje gl/wyspa3d.js
+  const M = mapaE(); W.innerHTML = stoja().map(e => elH(e, M, ed.sel.has(e.id) ? 'wy' : '')).join(''); panel(); }
 /* w czasie ciagniecia rysuja sie tylko niesione */
-function rysujG() { const M = mapaE(); for (const id of ed.sel) { const q = $(`#edw [data-e="${id}"]`), h = elH(el(id), M, (dr.ok ? 'ok' : 'zle') + ' nies'); if (q) q.outerHTML = h; else $('#edw').insertAdjacentHTML('beforeend', h); } }
+function rysujG() { if (U.W3J()) return WYSPA3D.odswiez(); const M = mapaE(); for (const id of ed.sel) { const q = $(`#edw [data-e="${id}"]`), h = elH(el(id), M, (dr.ok ? 'ok' : 'zle') + ' nies'); if (q) q.outerHTML = h; else $('#edw').insertAdjacentHTML('beforeend', h); } }
 const klucz = e => typeof e.id === 'number' ? e.k + '|' + e.l : e.id;
 const nazwa = e => typeof e.id === 'number' ? S.OBRONY[e.k].n : e.id === 'ciesle' ? 'Cieśle' : U.nk(e.id);
 const mianow = e => typeof e.id === 'number' ? S.OBRONY[e.k].n : U.nazwaB(e.id);
@@ -35,8 +36,8 @@ const podpowiedz = () => ed.wez ? ed.wez.startsWith('mur|') ? 'Stukaj kratki alb
 function start() {
   const q = s(); S.tik(q); U.bezRad(); U.ekran = 'edycja'; ed = { el: U.rzeczy().map(({ id, k, x, y, l }) => ({ id, k, x, y, l, out: false })), sel: new Set, wez: null, hist: [] }; ed.pocz = JSON.stringify(migawka()); dr = null; E.classList.remove('zaz');
   E.innerHTML = `<div class="swiat wys edy" style="background-image:url(img/wyspa2.jpg)">${U.siatH()}<div id="edw"></div></div><div class="edg"><b>Edycja wyspy</b><small></small></div>
-    <div class="bok edb"><button class="bka" data-a="edCof">${ik('cofnij')}Cofnij</button><button class="bka" data-a="edWszy">${ik('worek')}Schowaj</button><button class="bka" data-a="edOko">${ik('oko')}Widok</button></div><div class="edp"></div>`;
-  kam.g = null; kam.z = Math.min(kam.z, .7); ustawK(); rysuj(); U.ostroK(); ton(420, .1, 'triangle', .07, 640); }
+    <div class="bok edb"><button class="bka" data-a="edCof">${ik('cofnij')}<span>Cofnij</span></button><button class="bka" data-a="edWszy">${ik('worek')}<span>Schowaj</span></button><button class="bka" data-a="edOko">${ik('oko')}<span>Widok</span></button></div><div class="edp"></div>`;
+  kam.g = null; kam.z = Math.min(kam.z, .7); ustawK(); U.w3(); rysuj(); U.ostroK(); ton(420, .1, 'triangle', .07, 640); }
 function wyjdz() { ed = dr = null; clearTimeout(hold); U.wyspa(false); U.ostroK(); }
 
 /* ---------- ciagniecie ---------- */
@@ -55,21 +56,24 @@ function pusc(e) {
     const zam = d.skad.size === 1 && !d.zeS && zamien(d); if (!zam) { cofnijDo(d.przed); D.blok(); if (e) tost('Tu się nie zmieści'); } else { ed.hist.push(d.przed); D.buduj(); } rysuj(); return; }
   if (JSON.stringify(migawka()) !== JSON.stringify(d.przed)) { ed.hist.push(d.przed); ton(160, .09, 'sine', .14, 80); } rysuj(); }
 function zamien(d) { const [[id, [x0, y0]]] = d.skad, a = el(id), [w, h] = S.rozm(a.k), m = mapaE(ed.sel), kto = new Set; for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) { const q = m[(a.y + j) * S.GX + a.x + i]; if (q !== null) kto.add(q); } if (kto.size !== 1) return false; const b = el([...kto][0]); if (S.rozm(b.k).join() !== [w, h].join()) return false; a.x = b.x; a.y = b.y; b.x = x0; b.y = y0; const bez = new Set([a.id, b.id]), M = mapaE(bez); return wolne(a.k, a.x, a.y, M) && wolne(b.k, b.x, b.y, M); }
-function przerwij() { clearTimeout(hold); if (!dr) return; cofnijDo(dr.przed); dr = null; $('.edp')?.classList.remove('cel'); rysuj(); }
+function przerwij() { clearTimeout(hold); if (ed) ed.dol = ed.chip = null; if (mal) { if (mal.n > 2) ed.hist.push(mal.przed); else cofnijDo(mal.przed); mal = null; rysuj(); } if (!dr) return; cofnijDo(dr.przed); dr = null; $('.edp')?.classList.remove('cel'); rysuj(); }
 /* w co trafil palec: zaznaczony ma pierwszenstwo i wieksze pole */
 function podP(e) { const [X, Y] = wPkt(e), [x, y] = kratkaZ(e); for (const id of ed.sel) { const q = el(id), [w, h] = S.rozm(q.k); if (!q.out && x >= q.x - (w < 2 ? 1 : 0) && x < q.x + w + (w < 2 ? 1 : 0) && y >= q.y - 1 && y < q.y + h) return q; } const t = traf(stoja().map(wW), X, Y); return t && el(t.id); }
 function postaw(e) { // z skrzyni na wskazana kratke
   const l = skrz().filter(q => klucz(q) === ed.wez); if (!l.length) return false; const q = l[0], [w, h] = S.rozm(q.k), [a, b] = kratkaZ(e), x = a - (w - 1 >> 1), y = b - (h - 1 >> 1); if (!wolne(q.k, x, y, mapaE())) return false; q.x = x; q.y = y; q.out = false; return true; }
 let mal = null; // malowanie murow palcem
+const punkt = (x, y) => ({ clientX: x, clientY: y });
+/* szybki ruch palca przeskakuje kratki, wiec idziemy po calym odcinku */
+function maluj(e) { const [a, b] = kratkaZ(e), [c, d] = kratkaZ(punkt(mal.x, mal.y)), n = Math.max(1, 2 * Math.max(Math.abs(a - c), Math.abs(b - d))); let ile = 0; for (let i = 1; i <= n; i++) if (postaw(punkt(mal.x + (e.clientX - mal.x) * i / n, mal.y + (e.clientY - mal.y) * i / n))) ile++; mal.x = e.clientX; mal.y = e.clientY; mal.n += ile; return ile; }
 E.addEventListener('pointerdown', e => {
   if (!jestE() || dr || mal) return; const chip = e.target.closest('.edt button'); if (chip) { hold = null; ed.chip = { k: chip.dataset.k, id: e.pointerId, y: e.clientY }; return; } if (!e.target.closest('.wys')) return;
-  if (ed.wez) { if (ed.wez.startsWith('mur|')) { e.stopPropagation(); mal = { id: e.pointerId, przed: migawka(), n: 0 }; try { E.setPointerCapture(e.pointerId); } catch (x) {} if (postaw(e)) { mal.n++; ton(300, .05, 'triangle', .08, 200); rysuj(); } } return; }
+  if (ed.wez) { if (ed.wez.startsWith('mur|')) { e.stopPropagation(); mal = { id: e.pointerId, przed: migawka(), n: 0, x: e.clientX, y: e.clientY }; try { E.setPointerCapture(e.pointerId); } catch (x) {} if (postaw(e)) { mal.n++; ton(300, .05, 'triangle', .08, 200); rysuj(); } } return; }
   const o = podP(e); if (!o) return; if (ed.sel.has(o.id)) { e.stopPropagation(); wezZ(e, o); return; }
   ed.dol = [e.clientX, e.clientY]; const ev = { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY }; clearTimeout(hold); hold = setTimeout(() => { if (!jestE() || dr) return; try { navigator.vibrate && navigator.vibrate(12); } catch (x) {} wezZ(ev, o); }, 230);
 }, true);
 E.addEventListener('pointermove', e => {
   if (!jestE()) return; if (dr && e.pointerId === dr.pid) { e.stopPropagation(); dr.X = e.clientX; dr.Y = e.clientY; przesun(e); return; }
-  if (mal && e.pointerId === mal.id) { e.stopPropagation(); if (postaw(e)) { mal.n++; ton(300, .04, 'triangle', .06, 200); rysuj(); } return; }
+  if (mal && e.pointerId === mal.id) { e.stopPropagation(); if (maluj(e)) { ton(300, .04, 'triangle', .06, 200); rysuj(); } return; }
   const c = ed.chip; if (c && e.pointerId === c.id && c.y - e.clientY > 26) { ed.chip = null; const l = skrz().filter(q => klucz(q) === c.k), q = l[0]; if (!q) return; const przed = migawka(), [w, h] = S.rozm(q.k), [x, y] = kratkaZ(e); q.out = false; q.x = Math.max(S.OBSZ[0], Math.min(S.OBSZ[2] - w, x - (w - 1 >> 1))); q.y = Math.max(S.OBSZ[1], Math.min(S.OBSZ[3] - h, y - (h - 1 >> 1))); ed.sel = new Set([q.id]); wezZ(e, q); dr.zeS = 1; dr.przed = przed; dr.ruch = 1; dr.st = [q.x + (w - 1 >> 1), q.y + (h - 1 >> 1)]; dr.dx = null; przesun(e); return; }
   if (ed.dol && Math.hypot(e.clientX - ed.dol[0], e.clientY - ed.dol[1]) > 8) { clearTimeout(hold); ed.dol = null; } }, true);
 let poCiag = 0; for (const n of ['pointerup', 'pointercancel']) E.addEventListener(n, e => {
@@ -88,10 +92,15 @@ Object.assign(A, {
   edRzad: () => { // caly prosty odcinek muru; drugie stukniecie wybiera drugi kierunek
     const o = el([...ed.sel][0]), M = mapaE(), jest = (x, y) => { const q = M[y * S.GX + x]; return typeof q === 'number' && el(q).k === 'mur' ? q : null; }, linia = (dx, dy) => { const l = [o.id]; for (const z of [1, -1]) for (let i = 1, q; (q = jest(o.x + dx * i * z, o.y + dy * i * z)) !== null && q !== undefined; i++) l.push(q); return l; };
     const a = linia(1, 0), b = linia(0, 1), l = a.length >= b.length ? [a, b] : [b, a], tu = ed.sel.size === l[0].length && l[0].every(i => ed.sel.has(i)); ed.sel = new Set(tu && l[1].length > 1 ? l[1] : l[0]); if (ed.sel.size < 2) tost('Ten mur stoi sam'); rysuj(); },
-  edObr: () => { const l = [...ed.sel].map(el), o = l[0], m = mapaE(ed.sel); for (const z of [1, -1]) { const n = l.map(q => [o.x + z * (q.y - o.y), o.y + z * (q.x - o.x)]); if (n.every(([x, y], i) => wolne(l[i].k, x, y, m))) { zapamietaj(); l.forEach((q, i) => { [q.x, q.y] = n[i]; }); D.buduj(); return rysuj(); } } D.blok(); tost('Nie ma miejsca na obrót'); },
+  edObr: () => { // obrot o cwierc kola wokol srodka grupy; czwarty wraca dokladnie na start, a gdy ciasno, szukamy miejsca obok
+    const l = [...ed.sel].map(el), R = l.map(q => S.rozm(q.k)), gdzie = () => l.map(q => q.id + ':' + q.x + ',' + q.y).join(), m = mapaE(ed.sel); let o = ed.obr; if (!o || o.po !== gdzie()) { const P = l.map((q, i) => [q.x + R[i][0] / 2, q.y + R[i][1] / 2]), sr = i => (Math.min(...l.map((q, j) => [q.x, q.y][i])) + Math.max(...l.map((q, j) => [q.x, q.y][i] + R[j][i]))) / 2; o = { P, c: [sr(0), sr(1)], n: 0 }; }
+    const n = (o.n + 1) % 4, prz = []; for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) prz.push([a, b]); prz.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+    const N = o.P.map(([x, y], i) => { let a = x - o.c[0], b = y - o.c[1]; for (let k = 0; k < n; k++) [a, b] = [-b, a]; return [Math.floor(o.c[0] + a - R[i][0] / 2 + .01), Math.floor(o.c[1] + b - R[i][1] / 2 + .01)]; });
+    for (const [a, b] of prz) { const zaj = new Set; if (!N.every(([x, y], i) => { if (!wolne(l[i].k, x + a, y + b, m)) return false; for (let u = 0; u < R[i][0]; u++) for (let v = 0; v < R[i][1]; v++) { const k = (y + b + v) * S.GX + x + a + u; if (zaj.has(k)) return false; zaj.add(k); } return true; })) continue; zapamietaj(); l.forEach((q, i) => { q.x = N[i][0] + a; q.y = N[i][1] + b; }); ed.obr = { ...o, n, po: gdzie() }; D.buduj(); return rysuj(); }
+    D.blok(); tost('Nie ma miejsca na obrót'); },
   edAuto: () => { zapamietaj(); const l = skrz().sort((a, b) => S.rozm(b.k).reduce((x, y) => x * y) - S.rozm(a.k).reduce((x, y) => x * y)); let brak = 0; for (const q of l) { const t = { poz: {}, ob: stoja().map(e => ({ i: e.id, k: e.k, x: e.x, y: e.y })) }, p = S.szukajM(t, q.k, [q.x, q.y]); if (p) { [q.x, q.y] = p; q.out = false; } else brak++; } ed.wez = null; rysuj(); brak ? tost(`Nie zmieściły się: ${brak}. Zrób trochę miejsca`) : D.buduj(); },
   edNie: e => { if (zmienione() && !e.dataset.ok) { e.dataset.ok = 1; e.textContent = 'Porzucić zmiany?'; return; } wyjdz(); },
   edTak: () => { if (skrz().length) return; const q = s(); for (const e of ed.el) if (typeof e.id === 'number') { const o = q.ob.find(o => o.i === e.id); if (o) { o.x = e.x; o.y = e.y; } } else if (q.poz[e.id]) q.poz[e.id] = [e.x, e.y]; U.zapisz(); wyjdz(); D.wygrana(); tost('Nowy układ wyspy zapisany'); U.puls(); }
 });
-return { start, przerwij, get ed() { return ed; } };
+return { start, przerwij, get ed() { return ed; }, get dr() { return dr; } };
 };

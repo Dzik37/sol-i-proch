@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sól i Proch</title>
 <meta name="claude:search" content="Grywalny prototyp pirackiej gry na telefon. Rozbudowujesz słoneczną wyspę, dbasz o mieszkańców, wysyłasz załogę na wyprawy, wypływasz w rejs po mapie archipelagu, walczysz kartami z krabami i korsarzami, rozwijasz kapitana i wracasz z łupem. Kolorowa grafika 3D. City builder, deckbuilder, RPG, gra karciana.">
-<meta name="theme-color" content="#0a5f94">
+<meta name="theme-color" content="#12284a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,14 +13,16 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="ikony/ikona-192.png">
 <link rel="apple-touch-icon" href="ikony/apple-touch-icon.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Paytone+One&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sansita+Swashed:wght@700;800&family=Sansita:wght@400;700;800&display=swap">
 <link rel="stylesheet" href="gra.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-<symbol id="g" viewBox="0 0 24 24"><circle cx="12" cy="12.6" r="10" fill="#b96a0c"/><circle cx="12" cy="11.2" r="9.6" fill="#ffc933"/><circle cx="12" cy="11.2" r="6.2" fill="#ffdf6b" stroke="#d08a14" stroke-width="1.6"/></symbol>
-<symbol id="d" viewBox="0 0 24 24"><path d="M3 8 16 3l5 5v8L8 21l-5-5z" fill="#8a4a22"/><ellipse cx="6.4" cy="14" rx="5" ry="6.6" fill="#e8b173"/><ellipse cx="6.4" cy="14" rx="2.2" ry="3.2" fill="none" stroke="#a7652f" stroke-width="1.5"/></symbol>
-<symbol id="p" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#b9a6e0"/><circle cx="11.4" cy="11.2" r="9" fill="#efe8ff"/><circle cx="8.4" cy="8" r="2.8" fill="#fff"/></symbol>
+<symbol id="g" viewBox="0 0 24 24"><image href="img/i_zl.webp" width="24" height="24"/></symbol>
+<symbol id="d" viewBox="0 0 24 24"><image href="img/i_dr.webp" width="24" height="24"/></symbol>
+<symbol id="p" viewBox="0 0 24 24"><image href="img/i_pe.webp" width="24" height="24"/></symbol>
 <symbol id="info" viewBox="0 0 24 24"><path d="M12 1.500a10.500 10.500 0 1 0 0 21 10.500 10.500 0 0 0 0-21zM10 10h4v8.500h-4zM12 4.800a2.200 2.200 0 1 1 0 4.400 2.200 2.200 0 0 1 0-4.400z" fill="currentColor" fill-rule="evenodd"/></symbol>
 <symbol id="cofnij" viewBox="0 0 24 24"><path d="M9.500 3L2 9.500 9.500 16v-4.200h5a3.300 3.300 0 0 1 0 6.600H7V22h7.500a7 7 0 0 0 0-14h-5z" fill="currentColor"/></symbol>
 <symbol id="zamien" viewBox="0 0 24 24"><path d="M15 2l7 5.500-7 5.500V9.500H4v-4h11zM9 11l-7 5.500L9 22v-3.500h11v-4H9z" fill="currentColor"/></symbol>
@@ -51,7 +53,7 @@
 <symbol id="unik" viewBox="0 0 24 24"><path d="M3 8h10a3 3 0 1 0-3-3M2 13h16a3.200 3.200 0 1 1-3.200 3.200M4 18h6" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></symbol>
 <symbol id="namiar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.500" fill="none" stroke="currentColor" stroke-width="2.600"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/><circle cx="12" cy="12" r="2" fill="currentColor"/></symbol>
 <symbol id="zaloga" viewBox="0 0 24 24"><path d="M4 9c1-5 5-7 8-7s7 2 8 7l1.500 1.500H2.500z" fill="currentColor"/><circle cx="12" cy="12.500" r="5" fill="currentColor"/><path d="M4 23c0-4.500 3.500-6 8-6s8 1.500 8 6z" fill="currentColor"/><path d="M3 10.200h18" stroke="#fff" stroke-opacity=".7" stroke-width="1.500"/></symbol>
-<symbol id="bur" viewBox="0 0 24 24"><path d="M12 1.500 20 8l-2 11-6 3.500L6 19 4 8z" fill="#e8891a"/><path d="M12 1.500 20 8l-8 2.500L4 8z" fill="#ffc65a"/><path d="M12 10.500 20 8l-2 11-6 3.500z" fill="#c9660c"/></symbol>
+<symbol id="bur" viewBox="0 0 24 24"><image href="img/i_bursztyn.webp" width="24" height="24"/></symbol>
 <symbol id="razy2" viewBox="0 0 24 24"><path d="m2 3 8 9-8 9M12 3l8 9-8 9" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="bum" viewBox="0 0 24 24"><circle cx="10" cy="14.500" r="8.500" fill="currentColor"/><path d="M15 8c1-4 3-5 6-4" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/><circle cx="21.500" cy="4" r="2.500" fill="#f79a1c"/></symbol>
 <symbol id="wolaj" viewBox="0 0 24 24"><path d="M2 9v6h4l9 6V3L6 9zM18 7c3 2 3 8 0 10" fill="currentColor" stroke="currentColor" stroke-width="1.500"/></symbol>
@@ -63,31 +65,52 @@
 <symbol id="piorun" viewBox="0 0 24 24"><path d="M6 11a5 5 0 1 1 2-8 6 6 0 0 1 10 2 4 4 0 0 1 0 7h-3l1-3h-5l-2 3zM11 11h5l-2 4h4l-9 9 2-6H8z" fill="currentColor"/></symbol>
 <symbol id="fala" viewBox="0 0 24 24"><path d="M1 20c0-10 6-17 13-16 5 1 8 5 6 8-2 1-3-2-5-1-3 1 0 8 8 9z" fill="currentColor"/></symbol>
 <symbol id="ksiezyc" viewBox="0 0 24 24"><path d="M16 1a11 11 0 1 0 6.500 15A9.500 9.500 0 0 1 16 1z" fill="currentColor"/></symbol>
-<symbol id="jed" viewBox="0 0 24 24"><path d="m13 13 5 5c-1 2 1 4 2.500 2.500C23 22 24 18 21 18l-5-5z" fill="#fff3d4" stroke="#7a4320" stroke-width="1"/><ellipse cx="9" cy="9" rx="8.500" ry="7" transform="rotate(45 9 9)" fill="#c4602c"/><ellipse cx="7.500" cy="7" rx="4" ry="2.600" transform="rotate(45 7.500 7)" fill="#ee9a5c"/></symbol>
-<symbol id="wod" viewBox="0 0 24 24"><path d="M12 1c5 6 8 10 8 14a8 8 0 0 1-16 0c0-4 3-8 8-14z" fill="#2aa5e0"/><path d="M7.500 14c0 3 2 5 4.500 5.500" fill="none" stroke="#c9f1ff" stroke-width="2.400" stroke-linecap="round"/></symbol>
+<symbol id="jed" viewBox="0 0 24 24"><image href="img/i_jed.webp" width="24" height="24"/></symbol>
+<symbol id="wod" viewBox="0 0 24 24"><image href="img/i_kropla.webp" width="24" height="24"/></symbol>
 <symbol id="lud" viewBox="0 0 24 24"><circle cx="12" cy="7.500" r="5.500" fill="currentColor"/><path d="M1.500 23c0-6 4-9 10.500-9s10.500 3 10.500 9z" fill="currentColor"/></symbol>
-<symbol id="mlot" viewBox="0 0 24 24"><path d="m12.500 9.500 3 3L6 23l-4-4z" fill="#d1904f"/><path d="M8 3c4-3 8-2 10 0l5 5-3.500 3.500-2-1-2.500 2.500-5-5 2-2c-1.500-1.500-2.500-2-4-3z" fill="#dfe8f2"/></symbol>
+<symbol id="mlot" viewBox="0 0 24 24"><image href="img/i_mlot.webp" width="24" height="24"/></symbol>
 <symbol id="klod" viewBox="0 0 24 24"><path d="M6 10V8a6 6 0 0 1 12 0v2h2v12H4V10zm3 0h6V8a3 3 0 0 0-6 0z" fill="currentColor" fill-rule="evenodd"/></symbol>
 <symbol id="kula" viewBox="0 0 24 24"><circle cx="12" cy="10" r="8.500" fill="#9a6ae0"/><circle cx="9" cy="7" r="2.600" fill="#f0e6ff"/><path d="M5 22c0-3 3-4 7-4s7 1 7 4z" fill="#7a4320"/></symbol>
 <symbol id="gw" viewBox="0 0 24 24"><path d="m12 1.500 3.200 6.700 7.300 1-5.300 5.100 1.300 7.300-6.500-3.600-6.500 3.600 1.300-7.300L1.500 9.200l7.300-1z" fill="currentColor" stroke="#7a4320" stroke-width="1.400" stroke-linejoin="round"/></symbol>
 <symbol id="czasz" viewBox="0 0 24 24"><path d="M12 2a9 9 0 0 0-9 9c0 3 1.300 5 3.500 6.200V21a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-3.800C19.700 16 21 14 21 11a9 9 0 0 0-9-9zM8.300 9.500a2.300 2.300 0 1 1 0 4.600 2.300 2.300 0 0 1 0-4.600zm7.400 0a2.300 2.300 0 1 1 0 4.600 2.300 2.300 0 0 1 0-4.600zM12 14l1.300 2.500h-2.600zM9.500 19h1.400v3H9.500zm3.600 0h1.400v3h-1.400z" fill="currentColor" fill-rule="evenodd"/></symbol>
 <symbol id="strz" viewBox="0 0 24 24"><path d="M15 3 6 12l9 9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="n-dom" viewBox="0 0 24 24"><image href="img/i_dom.webp" width="24" height="24"/></symbol>
+<symbol id="n-karty" viewBox="0 0 24 24"><image href="img/i_karta.webp" width="24" height="24"/></symbol>
+<symbol id="n-lodz" viewBox="0 0 24 24"><image href="img/lodz.webp" width="24" height="24"/></symbol>
+<symbol id="n-kap" viewBox="0 0 24 24"><image href="img/i_kapelusz.webp" width="24" height="24"/></symbol>
+<symbol id="n-gw" viewBox="0 0 24 24"><image href="img/i_gwiazda.webp" width="24" height="24"/></symbol>
+<symbol id="n-skarb" viewBox="0 0 24 24"><image href="img/i_skrz1.webp" width="24" height="24"/></symbol>
+<symbol id="n-walka" viewBox="0 0 24 24"><image href="img/i_miecze.webp" width="24" height="24"/></symbol>
+<symbol id="n-tarcza" viewBox="0 0 24 24"><image href="img/i_tarcza.webp" width="24" height="24"/></symbol>
+<symbol id="n-zeb" viewBox="0 0 24 24"><image href="img/i_zebatka.webp" width="24" height="24"/></symbol>
+<symbol id="n-lud" viewBox="0 0 24 24"><image href="img/i_ludek.webp" width="24" height="24"/></symbol>
+<symbol id="n-cel" viewBox="0 0 24 24"><image href="img/i_kompas.webp" width="24" height="24"/></symbol>
+<symbol id="n-klod" viewBox="0 0 24 24"><image href="img/i_klodka.webp" width="24" height="24"/></symbol>
+<symbol id="n-zegar" viewBox="0 0 24 24"><image href="img/i_klepsydra.webp" width="24" height="24"/></symbol>
+<symbol id="n-serce" viewBox="0 0 24 24"><image href="img/i_serce.webp" width="24" height="24"/></symbol>
 </svg>
-<div id="st"><div id="ekran"></div><div id="nad"></div></div>
-<script src="pozycje.js"></script>
-<script src="obrazki.js"></script>
-<script src="karty.js"></script>
-<script src="dane.js"></script>
-<script src="staty.js"></script>
-<script src="silnik.js"></script>
-<script src="bitwa.js"></script>
-<script src="animacje.js"></script>
-<script src="podboj.js"></script>
-<script src="pvp.js"></script>
-<script src="edytor.js"></script>
-<script src="rywale.js"></script>
-<script src="konfig.js"></script>
-<script src="chmura.js"></script>
+<div id="st"><div id="ekran"></div><div id="nad"></div><div id="lad" role="status"><img src="img/lodz.webp" alt=""><b>Sól i Proch</b><div class="pl"><i></i></div><span>Szykujemy statek</span></div></div>
+<script>/* ekran ładowania: LAD(0..1) przesuwa pasek, znika sam, gdy gra coś pokaże */
+(()=>{const l=document.getElementById('lad'),i=l.querySelector('i'),T=['Szykujemy statek','Rozwijamy żagle','Ładujemy proch','Odcumowujemy'];let p=0;window.LAD=v=>{if(v<=p)return;p=v;i.style.transform='scaleX('+Math.min(1,v)+')';l.lastElementChild.textContent=T[Math.min(3,v*4|0)]};const c=setInterval(()=>{if(p<.45)LAD(p+(.47-p)*.12)},250);
+const m=new MutationObserver(()=>{if(!document.querySelector('#ekran>*,#logw'))return;m.disconnect();clearInterval(c);LAD(1);l.classList.add('kon');setTimeout(()=>l.remove(),450)});m.observe(document.getElementById('st'),{childList:true,subtree:true})})();</script>
+<script type="module" src="gl/start.js"></script>
+<link rel="preload" as="script" href="pozycje.js">
+<link rel="preload" as="script" href="obrazki.js">
+<link rel="preload" as="script" href="karty.js">
+<link rel="preload" as="script" href="dane.js">
+<link rel="preload" as="script" href="staty.js">
+<link rel="preload" as="script" href="silnik.js">
+<link rel="preload" as="script" href="bitwa.js">
+<link rel="preload" as="script" href="animacje.js">
+<link rel="preload" as="script" href="podboj.js">
+<link rel="preload" as="script" href="pvp.js">
+<link rel="preload" as="script" href="edytor.js">
+<link rel="preload" as="script" href="rywale.js">
+<link rel="preload" as="script" href="konfig.js">
+<link rel="preload" as="script" href="chmura.js">
+<script>/* skrypty gry po kolei; przy zerwanym połączeniu każdy próbujemy do 5 razy */
+(()=>{const L='pozycje obrazki karty dane staty silnik bitwa animacje podboj pvp edytor rywale konfig chmura'.split(' ');const w=(i,n)=>{if(i>=L.length)return;const s=document.createElement('script');s.src=L[i]+'.js';s.onload=()=>w(i+1,0);s.onerror=()=>{s.remove();if(n<4)setTimeout(w,500*2**n,i,n+1)};document.body.append(s)};addEventListener('DOMContentLoaded',()=>w(0,0))})();</script>
+
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude|anthropic/.test(location.hostname)) addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => {
   /* otwarta gra sama sprawdza, czy jest nowa wersja; ui.js wczyta ja, gdy gracz spokojnie stoi na wyspie */
   const stara = !!navigator.serviceWorker.controller; let ost = Date.now(); const spr = () => { if (!document.hidden && Date.now() - ost > 6e5) { ost = Date.now(); r.update().catch(() => {}); } };
