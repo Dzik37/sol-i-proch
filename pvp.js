@@ -49,14 +49,16 @@ const zeton = (x, k, u = 0, d) => { if (x.reka.length < DOBOR.max) x.reka.push({
 const dob = (x, n) => { let brak = 0; while (n-- > 0 && x.reka.length < DOBOR.max) { if (x.stos.length) x.reka.push(x.stos.pop()); else brak++; } return brak; };
 const koszt = (x, c) => { const k = KARTY[c.k].k; return k === 'X' ? Math.max(1, x.en) : Math.max(0, k - x.tan); };
 function warunki(x, c) { const q = KARTY[c.k].war; if (!q) return []; const po = x.en - koszt(x, c);
-  return Object.keys(q).filter(k => ({ ok: !x.zagrane, co: x.zagrane > 0, fi: po <= 0, de: x.hp * 2 <= x.max, do: po >= q[k][0], sy: x.rodT.includes(q[k][0]) || x.rodP.includes(q[k][0]) })[k]); }
+  return Object.keys(q).filter(k => ({ ok: !x.zagrane, co: x.zagrane > 0, fi: po <= 0, de: x.hp * 2 <= x.max, do: po >= q[k][0], sy: x.rodT.includes(q[k][0]) || x.rodP.includes(q[k][0]), ta: q.ta && x.p.talia.filter(c => KARTY[c.k].r === q.ta[0][0]).length >= q.ta[0][1], ra: Object.keys(x.rz || {}).length >= q[k][0], pu: !x.stos.length })[k]); }
+/* liczniki kart typu za; nowe pole, w starym stanie moze go nie byc */
+const dolicz = (x, q, v) => { (x.li = x.li || {})[q] = (x.li[q] || 0) + v; }, ileZa = (x, q) => q === 'moc' ? x.moce.length : q === 'kl' ? x.kol : (x.li || {})[q] || 0;
 const dodaj = (o, d) => { for (const q in d) o[q] = typeof d[q] === 'number' && typeof o[q] === 'number' ? o[q] + d[q] : d[q]; };
 const mod = (x, c, d, y) => { const K = KARTY[c.k], at = K.typ === 'atak'; d += (c.k === 'nozyk' ? 0 : x.p.sila + (at ? x.p.kuz : 0)) + x.si; if (x.x2 && at) d *= 2; if (x.st) d = Math.floor(d * .75); if (x.og && y.p.kl === 'ogn') d = Math.floor(d * .85); if (y.wy) d = Math.floor(d * 1.5); return d; };
 /* wartosci karty tak jak w walce z potworami (rozpisz + warunki + stany) */
 function licz(st, kto, c) {
   const x = st[kto], y = st[inny(kto)], K = KARTY[c.k], R = S.rozpisz(c, x.p.kl), o = R.w;
   for (const q of warunki(x, c)) dodaj(o, Array.isArray(R.war[q]) ? R.war[q][1] : R.war[q]);
-  if (o.rk2) o.d = (o.d || 0) + o.rk2[1] * x.reka.filter(q => q !== c && KARTY[q.k].r === o.rk2[0]).length; if (o.ro) { const q = ['d', 'b', 'h', 'pa'].find(q => o[q]); if (q) o[q] += o.ro[1] * ((x.rz || {})[o.ro[0]] || 0); } if (o.kb) o.d += o.kb * x.zagrane; if (o.zs) o.d += 0;
+  if (o.rk2) o.d = (o.d || 0) + o.rk2[1] * x.reka.filter(q => q !== c && KARTY[q.k].r === o.rk2[0]).length; if (o.ro) { const q = ['d', 'b', 'h', 'pa'].find(q => o[q]); if (q) o[q] += o.ro[1] * ((x.rz || {})[o.ro[0]] || 0); } if (o.za) { const q = ['d', 'b', 'h', 'pa'].find(q => o[q]); if (q) o[q] += Math.floor(o.za[1] * ileZa(x, o.za[0])); } if (o.kb) o.d += o.kb * x.zagrane; if (o.zs) o.d += 0;
   if (o.tar) o.d = x.b + o.tar - 1 + (o.b ? o.b + x.p.garda : 0); if (o.pax) o.d = x.pa + (o.pa || 0); if (o.bx) o.d = y.og * o.bx; if (o.kwx) o.d = y.kw * o.kwx;
   if (o.rk) o.d = o.rk * Math.max(1, x.reka.length - 1); if (o.zx) o.d = o.zx * x.zal.length;
   if (o.d) o.d = mod(x, c, o.d, y); if (o.px && y.hp * 2 <= y.max) o.d *= 2; if (o.rz) o.rz = o.rz.map(v => mod(x, c, v, y)); if (K.k === 'X') o.n = koszt(x, c); if (o.nk) o.n = x.zagrane + 1;
@@ -76,7 +78,7 @@ function bij(st, kto, v, rodz = '', dod = {}) {
 }
 const stan = (st, kto, q, v) => { if (!v || st[kto].hp <= 0) return; st[kto][q] += v; zd(st, { t: 'stan', kto, s: q, v }); };
 const oslona = (st, kto, v, q = 'b') => { if (!v) return; st[kto][q] += v; zd(st, { t: 'oslona', kto, v, q }); };
-const lecz = (st, kto, v) => { const x = st[kto], h = Math.min(v, x.max - x.hp); x.hp += h; zd(st, { t: 'lecz', kto, v: h }); };
+const lecz = (st, kto, v) => { const x = st[kto], h = Math.min(v, x.max - x.hp); x.hp += h; zd(st, { t: 'lecz', kto, v: h }); if (h > 0) { dolicz(x, 'lecz', h); wyzwol(st, kto, 'lecz', 1); } };
 
 function wyzwol(st, kto, h, gl = 0) {
   const x = st[kto]; if (gl > 2 || st.wyg) return;
@@ -84,10 +86,10 @@ function wyzwol(st, kto, h, gl = 0) {
   for (const m of x.moce.slice()) if (m.h === h) { zd(st, { t: 'moc', kto, k: m.k }); efekt(st, kto, m.e, { gl: gl + 1, z: '@' + m.k }); }
 }
 function dzialaj(st, kto, od = 0) { const x = st[kto]; for (let j = od; j < x.zal.length && !st.wyg; j++) { const { k, te, ...z } = x.zal[j]; zd(st, { t: 'zaloga', kto, j, k }); efekt(st, kto, z, { zal: k }); } }
-function zejdz(st, kto, j) { const x = st[kto], z = x.zal.splice(j, 1)[0]; zd(st, { t: 'schodzi', kto, k: z.k }); if (z.te) efekt(st, kto, z.te, { zal: z.k }); }
+function zejdz(st, kto, j) { const x = st[kto], z = x.zal.splice(j, 1)[0]; zd(st, { t: 'schodzi', kto, k: z.k }); if (z.te) efekt(st, kto, z.te, { zal: z.k }); wyzwol(st, kto, 'schodzi', 1); }
 function zaciag(st, kto, k, z, te) {
   const x = st[kto]; while (x.zal.length >= ZALOGA_MAX) zejdz(st, kto, 0); z = { ...z }; for (const q of ['d', 'b', 'h']) if (z[q]) z[q] += x.p.zalP;
-  x.zal.push({ k, te, ...z }); zd(st, { t: 'zaciag', kto, k }); wyzwol(st, kto, 'zaciag');
+  x.zal.push({ k, te, ...z }); dolicz(x, 'zal', 1); zd(st, { t: 'zaciag', kto, k }); wyzwol(st, kto, 'zaciag');
   if (!x.zgr && !st.wyg && new Set(x.zal.map(z => z.k)).size >= S.ZGRANA.ile) { x.zgr = 1; zd(st, { t: 'slowo', kto, q: 'syn', n: S.ZGRANA.n }); efekt(st, kto, S.ZGRANA.e, { z: '!zestaw' }); } }
 
 /* jedyny interpreter efektow w pojedynku; c: karta (liczby z licz), bez niej efekt surowy (moc, zaloga, umiejetnosc) */
@@ -95,7 +97,7 @@ function efekt(st, kto, o, q = {}) { const p = zr; zr = q.z || (q.c ? q.c.k : q.
 function efektW(st, kto, o, { c = null, zal = null, gl = 0 } = {}) {
   if (st.wyg) return; const x = st[kto], ty = inny(kto), y = st[ty], surowy = !c;
   if (surowy) { o = { ...o }; if (o.og) o.og += x.p.ogP; if (o.kw) o.kw += x.p.kwP; if (o.d && !zal) o.d += x.p.sila + x.si; }
-  if (o.kr) { const v = Math.min(o.kr, x.hp - 1); if (v > 0) bij(st, kto, v, 'kr'); wyzwol(st, kto, 'krew', gl); } if (o.ofi && x.zal.length) zejdz(st, kto, 0);
+  if (o.kr) { const v = Math.min(o.kr, x.hp - 1); if (v > 0) { bij(st, kto, v, 'kr'); dolicz(x, 'krew', v); } wyzwol(st, kto, 'krew', gl); } if (o.ofi && x.zal.length) zejdz(st, kto, 0); if (o.ofa) for (let j = x.zal.length; j-- > 0 && !st.wyg;) zejdz(st, kto, 0);
   let wys = 0;
   if (o.d || o.rz) for (let j = 0; j < (o.n || 1) && !st.wyg; j++) {
     let v = o.rz ? o.rz[0] + Math.random() * (o.rz[1] - o.rz[0] + 1) | 0 : o.d; if (c && y.na) { y.na--; v += Math.min(15, v); }
@@ -110,7 +112,7 @@ function efektW(st, kto, o, { c = null, zal = null, gl = 0 } = {}) {
   if (o.en) { x.en += o.en; zd(st, { t: 'energia', kto, v: o.en }); } if (o.ze) { x.ze += o.ze; zd(st, { t: 'energia', kto, v: o.ze, potem: 1 }); } if (o.mx) { x.enMax = Math.min(RUM.max, x.enMax + o.mx); zd(st, { t: 'wzrost', kto }); } if (o.tn) x.tan += o.tn;
   if (o.zab && y.hp <= 0) x.en += o.zab[0];
   oslona(st, kto, o.b); if (o.ob && x.b) oslona(st, kto, x.b * (o.ob - 1)); oslona(st, kto, o.pa, 'pa'); if (o.h) lecz(st, kto, o.h);
-  stan(st, kto, 'un', o.un); stan(st, kto, 'si', o.si); stan(st, kto, 'kol', o.kl); if (o.zost) { x.zost = 1; zd(st, { t: 'moc', kto, k: 'tytan' }); }
+  stan(st, kto, 'un', o.un); stan(st, kto, 'si', o.si); stan(st, kto, 'kol', o.kl); if (o.six) stan(st, kto, 'si', x.si * (o.six - 1)); if (o.klx) stan(st, kto, 'kol', x.kol * (o.klx - 1)); if (o.zost) { x.zost = 1; zd(st, { t: 'moc', kto, k: 'tytan' }); }
   if (o.cz) { x.st = x.wy = x.og = 0; zd(st, { t: 'czysto', kto }); } if (o.x2) { x.x2 = 1; zd(st, { t: 'rozkaz', kto }); }
   if (o.bron) { x.bron = { k: c ? c.k : 'noz', d: o.bron[0], n: o.bron[1] }; x.bronU = 0; zd(st, { t: 'bron', kto }); } if (o.bro) { if (x.bron) x.bron.d += o.bro; else x.bron = { k: 'noz', d: 2 + o.bro, n: 2 }; zd(st, { t: 'bron', kto }); }
   if (o.zal) zaciag(st, kto, c ? c.k : zal || 'majtek', o.zal, c ? S.rozpisz(c, x.p.kl).te : null); if (o.maj) zaciag(st, kto, 'majtek', { d: 2 }, { dr: 1 });
@@ -153,6 +155,7 @@ function graj(st, kto, i) {
   x.en -= cena; if (K.k !== 'X') x.tan = 0; x.reka.splice(i, 1); x.zagrane++; x.rodT.push(K.r); (x.rz = x.rz || {})[K.r] = (x.rz[K.r] || 0) + 1; // rz: karty rodu zagrane w tej walce, nowe pole, w starym stanie moze go nie byc
   zd(st, { t: 'karta', kto, k: c.k, u: c.u, c: okol, atak: K.typ === 'atak' || !!o.d, o: { ...o } }); for (const q of war) zd(st, { t: 'slowo', kto, q });
   efekt(st, kto, o, { c });
+  if (c.k === 'nozyk') { dolicz(x, 'noz', 1); wyzwol(st, kto, 'noz'); }
   if (!st.wyg) { wyzwol(st, kto, 'karta'); wyzwol(st, kto, 'r:' + K.r); if (!K.z || K.z[0] !== 'tok') synK(st, kto, K.r); for (const h of new Set(x.p.gdy.map(q => q[0]).filter(h => h.startsWith('co:')))) if (x.zagrane % +h.slice(3) === 0) wyzwol(st, kto, h); if (K.k > 5) wyzwol(st, kto, 'droga'); if (!cena) wyzwol(st, kto, 'zero'); if (war.includes('co')) wyzwol(st, kto, 'kombo'); }
   if (o.moc) { x.moce.push({ k: c.k, h: o.moc[0], e: o.moc[1] }); zd(st, { t: 'moc', kto, k: c.k }); }
   if (o.ec && !c.ec) zeton(x, c.k, c.u, { ec: 1 }); if (o.wr && c.id > 0) x.stos.splice(Math.random() * (x.stos.length + 1) | 0, 0, c); else if (c.id > 0 && !o.ex) x.odrz.push(c);

@@ -101,6 +101,7 @@ const m=new MutationObserver(()=>{if(!document.querySelector('#ekran>*,#logw'))r
 <link rel="preload" as="script" href="staty.js">
 <link rel="preload" as="script" href="silnik.js">
 <link rel="preload" as="script" href="bitwa.js">
+<link rel="preload" as="script" href="dzwieki.js">
 <link rel="preload" as="script" href="animacje.js">
 <link rel="preload" as="script" href="podboj.js">
 <link rel="preload" as="script" href="pvp.js">
@@ -109,7 +110,7 @@ const m=new MutationObserver(()=>{if(!document.querySelector('#ekran>*,#logw'))r
 <link rel="preload" as="script" href="konfig.js">
 <link rel="preload" as="script" href="chmura.js">
 <script>/* skrypty gry po kolei; przy zerwanym połączeniu każdy próbujemy do 5 razy */
-(()=>{const L='pozycje obrazki karty dane staty silnik bitwa animacje podboj pvp edytor rywale konfig chmura'.split(' ');const w=(i,n)=>{if(i>=L.length)return;const s=document.createElement('script');s.src=L[i]+'.js';s.onload=()=>w(i+1,0);s.onerror=()=>{s.remove();if(n<4)setTimeout(w,500*2**n,i,n+1)};document.body.append(s)};addEventListener('DOMContentLoaded',()=>w(0,0))})();</script>
+(()=>{const L='dzwieki pozycje obrazki karty dane staty silnik bitwa animacje podboj pvp edytor rywale konfig chmura'.split(' ');const w=(i,n)=>{if(i>=L.length)return;const s=document.createElement('script');s.src=L[i]+'.js';s.onload=()=>w(i+1,0);s.onerror=()=>{s.remove();if(n<4)setTimeout(w,500*2**n,i,n+1)};document.body.append(s)};addEventListener('DOMContentLoaded',()=>w(0,0))})();</script>
 
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude|anthropic/.test(location.hostname)) addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => {
   /* otwarta gra sama sprawdza, czy jest nowa wersja; ui.js wczyta ja, gdy gracz spokojnie stoi na wyspie */

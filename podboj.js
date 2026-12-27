@@ -53,13 +53,14 @@ function start3(P, tu) { // scena 3D pod przezroczystym płótnem dotyku
   const sc = NAPAD3D.przygotuj({ w, b: tu, dom: DOM, nr: tu.i ?? 0, ja, wrog: !ja, bud: q => budQ(q, w.W), wojsko: wojB(w, ja) }); NAPAD3D.naKrok = dt => { if (b !== tu || U.ekran !== 'bitwa' || !tu.c.isConnected) return zejdz(); if (w.start) tu.strefa = Math.max(0, tu.strefa - dt); kamera(dt); czas(dt); napisy3(tu, dt); if (w.koniec) { tu.kon = (tu.kon || 0) + dt; if (tu.kon > 1.9) { koniecB(); if (U.ekran !== 'bitwa' || !b) NAPAD3D.naKrok = null; } } }; GL3.pokaz(P, sc); }
 function napisy3(tu, dt) { if (!tu.nap.length && !tu.brud) return; const c = tu.c, g = c.getContext('2d'), k = tu.kam, u = k.u; g.clearRect(0, 0, c.width, c.height); tu.brud = tu.nap.length; napisy(g, c, dt, c.width / 2 - k.x * u, c.height * SRO - k.y * u, u); }
 const spr = (q, W) => q.k === 'mur' ? W.lv < 2 ? 'mur' : W.lv < 3 ? 'murk' : 'murz' : q.k === 'zamek' ? 'zamek' + zamekNr(W) : q.k === 'chata' ? (q.id % 2 ? 'chata' : 'chatb') : q.k;
+const zg = (n, z, g = .6, o = {}) => { if (U.s.glos && !DZW.gra(n, { g, ...o })) z?.(); };
 const dzw = {}, dzwk = (k, f, co = 70) => { const t = performance.now(); if (t - (dzw[k] || 0) < co) return; dzw[k] = t; f(); };
 const DZ = {
-  dzwon: () => [0, .25, .5].forEach(q => setTimeout(() => ton(740, .5, 'sine', .12, 700), q * 1000)), herszt: () => ton(120, .8, 'sawtooth', .1, 70), beben: () => dzwk('d', () => { ton(110, .14, 'sine', .16, 60); }, 400), moneta: () => dzwk('m', () => ton(1200, .06, 'square', .03, 1700), 200), pulapka: () => ton(700, .12, 'square', .07, 200),
-  strzal: e => e.k === 'wieza' || e.k === 'balista' ? dzwk('w', () => ton(900, .05, 'square', .03, 300)) : dzwk('a', () => { ton(130, .22, 'square', .09, 40); ton(70, .25, 'sine', .2, 30); }, 110),
-  wybuch: () => dzwk('b', () => { ton(95, .4, 'sawtooth', .12, 28); ton(55, .5, 'sine', .25, 25); }, 110), cios: () => dzwk('c', () => ton(240, .05, 'square', .03, 110), 90),
-  ruina: () => dzwk('r', () => { ton(160, .4, 'sawtooth', .1, 40); ton(90, .5, 'square', .06, 30); }), skok: () => dzwk('s', () => ton(420, .07, 'triangle', .08, 640), 40), leczy: () => dzwk('l', () => ton(980, .12, 'sine', .03, 1300), 300),
-  ogien: () => ton(300, .8, 'sawtooth', .05, 80), rozkaz: () => ton(520, .16, 'triangle', .1, 980), pada: () => dzwk('p', () => ton(300, .14, 'triangle', .05, 120), 90)
+  dzwon: () => [0, .3, .6].forEach(q => setTimeout(() => zg('dzwon', () => ton(740, .5, 'sine', .12, 700), .5), q * 1000)), herszt: () => zg('ryk', () => ton(120, .8, 'sawtooth', .1, 70), .7), beben: () => dzwk('d', () => { zg('tup', () => ton(110, .14, 'sine', .16, 60), .6); }, 400), moneta: () => dzwk('m', () => zg('moneta', () => ton(1200, .06, 'square', .03, 1700), .5), 200), pulapka: () => zg('klodka', () => ton(700, .12, 'square', .07, 200)),
+  strzal: e => e.k === 'wieza' || e.k === 'balista' ? dzwk('w', () => zg('lina', () => ton(900, .05, 'square', .03, 300), .35)) : dzwk('a', () => { zg('armata', () => ton(130, .22, 'square', .09, 40), .45); }, 110),
+  wybuch: () => dzwk('b', () => { zg('wybuch', () => ton(95, .4, 'sawtooth', .12, 28), .5); }, 110), cios: () => dzwk('c', () => zg(Math.random() < .5 ? 'stal' : 'cios', () => ton(240, .05, 'square', .03, 110), .22), 90),
+  ruina: () => dzwk('r', () => { zg('trzask', () => ton(160, .4, 'sawtooth', .1, 40), .9); zg('ciezki', null, .6); }), skok: () => dzwk('s', () => ton(420, .07, 'triangle', .08, 640), 40), leczy: () => dzwk('l', () => zg('leczy', () => ton(980, .12, 'sine', .03, 1300), .2), 300),
+  ogien: () => zg('ogien', () => ton(300, .8, 'sawtooth', .05, 80)), rozkaz: () => zg('hej', () => ton(520, .16, 'triangle', .1, 980), .7), pada: () => dzwk('p', () => zg('tup', () => ton(300, .14, 'triangle', .05, 120), .35), 90)
 };
 /* kamera nad izometrycznym polem: x, y to srodek widoku w jednostkach modelu, u to piksele na jednostke */
 const PK = .56569; let SK = .64279, CK = .76604, rzX, rzY, zRz, DOM = false, GR = [14.5, 9.5];
@@ -102,13 +103,13 @@ function stuk(x, y) { // w budynek: pokaz zasieg, w brzeg: postaw zolnierza
   if (q) { const B = q.B; b.zasW = { q, t: 2.6 }; return tost(B.o || (B.niebo ? `${B.n}: trafia też to, co lata` : B.zas ? `${B.n}: nie sięga tego, co lata` : B.n)); } postaw(x, y, 1); }
 function postaw(x, y, pierw) {
   const w = b.w, k = b.wyb, st = w.start; if (!k) return pierw && tost('Całe wojsko już walczy');
-  if (w.postaw(k, x, y)) { b.strefa = Math.min(b.strefa, .8); if (!st) N.querySelectorAll('.dym').forEach(q => q.remove()); tacka(); } else if (pierw) { b.strefa = 1.4; D.blok(); if (y >= S.PY || y < 0 || x < 0 || x >= S.PX) tost('Wybierz miejsce na lądzie'); } }
+  if (w.postaw(k, x, y)) { b.strefa = Math.min(b.strefa, .8); if (!st) N.querySelectorAll('.dym').forEach(q => q.remove()); tacka(); } else if (pierw) { b.strefa = 1.4; D.blad(); if (y >= S.PY || y < 0 || x < 0 || x >= S.PX) tost('Wybierz miejsce na lądzie'); } }
 function rozkaz(x, y) { if (b.w.rozkaz(b.wyb, x, y)) { b.wyb = K.find(k => b.w.armia[k]) || ''; tacka(); } else { b.strefa = 1.4; D.blok(); } }
 function czas(dt) {
   const w = b.w; if (w.padl && w.t - w.padl < .75 && !w.koniec) dt *= .35; if (b.pal && b.wyb && !S.ROZK[b.wyb]) { b.pal.t += dt; if (b.pal.t > .13) { b.pal.t = 0; postaw(b.pal.x + (Math.random() - .5) * .7, b.pal.y + (Math.random() - .5) * .5); } }
   const tp = b.tempo || 1; b.akum = Math.min(.25 * tp, b.akum + dt * tp); while (b.akum >= .05) { b.akum -= .05; for (const u of [...w.jed, ...w.wr]) { u.ox = u.x; u.oy = u.y; } w.krok(.05); for (const e of w.zd) { if (DZ[e.t]) DZ[e.t](e); efekt(e); } w.zd = []; }
   if (!w.start) return; const z = Math.max(0, Math.ceil(w.LIM - w.t)), q = `${z / 60 | 0}:${String(z % 60).padStart(2, '0')}`, g = w.gw(), p = w.procent() + '%', t = $('#bt'), r = $('#bp'); if (t.textContent !== q) t.textContent = q; if (r.textContent !== p) r.textContent = p;
-  if (b.gw !== g) { b.gw = g; $('#bg').innerHTML = gwi(g); if (DOM && !b.G) { D.porazka(); if (g === 1) tost('Twierdza padła!'); return; } D.wygrana(); const o = $('#bo'); o.textContent = 'Zakończ'; o.classList.remove('sz'); if (g === 1) tost('Twierdza padła, wyspa jest Twoja!'); } }
+  if (b.gw !== g) { b.gw = g; $('#bg').innerHTML = gwi(g); if (DOM && !b.G) { zg('fanfara', null, .9); if (g === 1) tost('Twierdza padła!'); return; } D.wygrana(); const o = $('#bo'); o.textContent = 'Zakończ'; o.classList.remove('sz'); if (g === 1) tost('Twierdza padła, wyspa jest Twoja!'); } }
 const los = (a, c) => a + Math.random() * (c - a);
 /* czasteczki zyja w jednostkach rzutu: X w prawo, Y w dol */
 function pyl(x, y, n, kol, r, v, zy = .6, g = 0, wys = 0) { if (b.d3 || b.cz.length > 280) return; const X = rzX(x, y), Y = rzY(x, y) - wys * CK; for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, q = v * los(.3, 1) * .8; b.cz.push({ x: X, y: Y, vx: Math.cos(a) * q, vy: Math.sin(a) * q * .7 - g, r: r * los(.6, 1.2) * .8, k: kol[Math.random() * kol.length | 0], t: 0, z: zy * los(.7, 1.2), g: g * 2.4 }); } }

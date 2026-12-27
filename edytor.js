@@ -53,7 +53,7 @@ function pusc(e) {
   const d = dr; dr = null; $('.edp').classList.remove('cel'); const nad = e && e.clientY > $('.edp').getBoundingClientRect().top + 4 && d.ruch;
   if (nad) { cofnijDo(d.przed); if (d.zeS) { rysuj(); return; } zapamietaj(); schowajZ(); return; }
   if (!d.ok) { // zamiana miejscami, jesli pod spodem stoi dokladnie jeden budynek tej samej wielkosci
-    const zam = d.skad.size === 1 && !d.zeS && zamien(d); if (!zam) { cofnijDo(d.przed); D.blok(); if (e) tost('Tu się nie zmieści'); } else { ed.hist.push(d.przed); D.buduj(); } rysuj(); return; }
+    const zam = d.skad.size === 1 && !d.zeS && zamien(d); if (!zam) { cofnijDo(d.przed); D.blad(); if (e) tost('Tu się nie zmieści'); } else { ed.hist.push(d.przed); D.buduj(); } rysuj(); return; }
   if (JSON.stringify(migawka()) !== JSON.stringify(d.przed)) { ed.hist.push(d.przed); ton(160, .09, 'sine', .14, 80); } rysuj(); }
 function zamien(d) { const [[id, [x0, y0]]] = d.skad, a = el(id), [w, h] = S.rozm(a.k), m = mapaE(ed.sel), kto = new Set; for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) { const q = m[(a.y + j) * S.GX + a.x + i]; if (q !== null) kto.add(q); } if (kto.size !== 1) return false; const b = el([...kto][0]); if (S.rozm(b.k).join() !== [w, h].join()) return false; a.x = b.x; a.y = b.y; b.x = x0; b.y = y0; const bez = new Set([a.id, b.id]), M = mapaE(bez); return wolne(a.k, a.x, a.y, M) && wolne(b.k, b.x, b.y, M); }
 function przerwij() { clearTimeout(hold); if (ed) ed.dol = ed.chip = null; if (mal) { if (mal.n > 2) ed.hist.push(mal.przed); else cofnijDo(mal.przed); mal = null; rysuj(); } if (!dr) return; cofnijDo(dr.przed); dr = null; $('.edp')?.classList.remove('cel'); rysuj(); }
@@ -77,9 +77,9 @@ E.addEventListener('pointermove', e => {
   const c = ed.chip; if (c && e.pointerId === c.id && c.y - e.clientY > 26) { ed.chip = null; const l = skrz().filter(q => klucz(q) === c.k), q = l[0]; if (!q) return; const przed = migawka(), [w, h] = S.rozm(q.k), [x, y] = kratkaZ(e); q.out = false; q.x = Math.max(S.OBSZ[0], Math.min(S.OBSZ[2] - w, x - (w - 1 >> 1))); q.y = Math.max(S.OBSZ[1], Math.min(S.OBSZ[3] - h, y - (h - 1 >> 1))); ed.sel = new Set([q.id]); wezZ(e, q); dr.zeS = 1; dr.przed = przed; dr.ruch = 1; dr.st = [q.x + (w - 1 >> 1), q.y + (h - 1 >> 1)]; dr.dx = null; przesun(e); return; }
   if (ed.dol && Math.hypot(e.clientX - ed.dol[0], e.clientY - ed.dol[1]) > 8) { clearTimeout(hold); ed.dol = null; } }, true);
 let poCiag = 0; for (const n of ['pointerup', 'pointercancel']) E.addEventListener(n, e => {
-  clearTimeout(hold); if (!jestE()) return; ed.dol = ed.chip = null; if (dr && e.pointerId === dr.pid) { e.stopPropagation(); poCiag = performance.now(); n === 'pointerup' ? pusc(e) : przerwij(); } else if (mal && e.pointerId === mal.id) { e.stopPropagation(); poCiag = performance.now(); if (mal.n) ed.hist.push(mal.przed); else if (n === 'pointerup') { D.blok(); tost('Tu nie można'); } mal = null; rysuj(); } }, true);
+  clearTimeout(hold); if (!jestE()) return; ed.dol = ed.chip = null; if (dr && e.pointerId === dr.pid) { e.stopPropagation(); poCiag = performance.now(); n === 'pointerup' ? pusc(e) : przerwij(); } else if (mal && e.pointerId === mal.id) { e.stopPropagation(); poCiag = performance.now(); if (mal.n) ed.hist.push(mal.przed); else if (n === 'pointerup') { D.blad(); tost('Tu nie można'); } mal = null; rysuj(); } }, true);
 E.addEventListener('click', e => { if (!jestE() || performance.now() - poCiag < 120 || !e.target.closest('.wys')) return;
-  if (ed.wez) { const m = migawka(); if (postaw(e)) { ed.hist.push(m); D.buduj(); } else { D.blok(); tost('Tu się nie zmieści'); } rysuj(); return; }
+  if (ed.wez) { const m = migawka(); if (postaw(e)) { ed.hist.push(m); D.buduj(); } else { D.blad(); tost('Tu się nie zmieści'); } rysuj(); return; }
   const o = podP(e); ed.sel = new Set(o ? [o.id] : []); if (o) ton(520, .05, 'triangle', .05, 640); rysuj(); });
 const schowajZ = () => { for (const id of ed.sel) el(id).out = true; ed.sel.clear(); ton(300, .1, 'triangle', .07, 180); rysuj(); };
 
@@ -97,10 +97,10 @@ Object.assign(A, {
     const n = (o.n + 1) % 4, prz = []; for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) prz.push([a, b]); prz.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
     const N = o.P.map(([x, y], i) => { let a = x - o.c[0], b = y - o.c[1]; for (let k = 0; k < n; k++) [a, b] = [-b, a]; return [Math.floor(o.c[0] + a - R[i][0] / 2 + .01), Math.floor(o.c[1] + b - R[i][1] / 2 + .01)]; });
     for (const [a, b] of prz) { const zaj = new Set; if (!N.every(([x, y], i) => { if (!wolne(l[i].k, x + a, y + b, m)) return false; for (let u = 0; u < R[i][0]; u++) for (let v = 0; v < R[i][1]; v++) { const k = (y + b + v) * S.GX + x + a + u; if (zaj.has(k)) return false; zaj.add(k); } return true; })) continue; zapamietaj(); l.forEach((q, i) => { q.x = N[i][0] + a; q.y = N[i][1] + b; }); ed.obr = { ...o, n, po: gdzie() }; D.buduj(); return rysuj(); }
-    D.blok(); tost('Nie ma miejsca na obrót'); },
+    D.blad(); tost('Nie ma miejsca na obrót'); },
   edAuto: () => { zapamietaj(); const l = skrz().sort((a, b) => S.rozm(b.k).reduce((x, y) => x * y) - S.rozm(a.k).reduce((x, y) => x * y)); let brak = 0; for (const q of l) { const t = { poz: {}, ob: stoja().map(e => ({ i: e.id, k: e.k, x: e.x, y: e.y })) }, p = S.szukajM(t, q.k, [q.x, q.y]); if (p) { [q.x, q.y] = p; q.out = false; } else brak++; } ed.wez = null; rysuj(); brak ? tost(`Nie zmieściły się: ${brak}. Zrób trochę miejsca`) : D.buduj(); },
   edNie: e => { if (zmienione() && !e.dataset.ok) { e.dataset.ok = 1; e.textContent = 'Porzucić zmiany?'; return; } wyjdz(); },
-  edTak: () => { if (skrz().length) return; const q = s(); for (const e of ed.el) if (typeof e.id === 'number') { const o = q.ob.find(o => o.i === e.id); if (o) { o.x = e.x; o.y = e.y; } } else if (q.poz[e.id]) q.poz[e.id] = [e.x, e.y]; U.zapisz(); wyjdz(); D.wygrana(); tost('Nowy układ wyspy zapisany'); U.puls(); }
+  edTak: () => { if (skrz().length) return; const q = s(); for (const e of ed.el) if (typeof e.id === 'number') { const o = q.ob.find(o => o.i === e.id); if (o) { o.x = e.x; o.y = e.y; } } else if (q.poz[e.id]) q.poz[e.id] = [e.x, e.y]; U.zapisz(); wyjdz(); D.dobrze(); tost('Nowy układ wyspy zapisany'); U.puls(); }
 });
 return { start, przerwij, get ed() { return ed; }, get dr() { return dr; } };
 };

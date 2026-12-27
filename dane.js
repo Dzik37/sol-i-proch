@@ -53,10 +53,15 @@ const WARUNKI = {
   fi: { n: 'Finał', o: 'Finał: działa, gdy po zagraniu nie zostaje Ci ani jedna butelka rumu.' },
   de: { n: 'Desperacja', o: 'Desperacja: działa, gdy masz najwyżej połowę życia.' },
   do: { n: 'Zapas', o: 'Zapas: działa, gdy po zagraniu zostaje Ci co najmniej tyle rumu. Niczego nie dopłacasz.' },
-  sy: { n: 'Synergia', o: 'Synergia: działa, gdy w tej albo w poprzedniej turze zagrałeś kartę wskazanego rodu.' }
+  sy: { n: 'Synergia', o: 'Synergia: działa, gdy w tej albo w poprzedniej turze zagrałeś kartę wskazanego rodu.' },
+  ta: { n: 'W talii', o: 'W talii: działa, gdy w całej talii masz co najmniej tyle kart wskazanego rodu.' },
+  ra: { n: 'Różne rody', o: 'Różne rody: działa, gdy w tej walce zagrałeś już karty z tylu różnych rodów.' },
+  pu: { n: 'Pusta talia', o: 'Pusta talia: działa, gdy nie masz już czego dobierać.' }
 };
 /* kolejnosc tu to kolejnosc na karcie; null = nic nie pisze (opisuje to inny klucz). s: slowniczek */
 const kogo = o => o.all ? ' wszystkim' : '';
+/* za: [co, ile]: karta rosnie za to, co zebralo sie w walce; liczniki prowadza silnik.js i pvp.js */
+const ZA = { noz: () => 'każdy zagrany Nóż', krew: () => 'każde życie zabrane przez własne karty', lecz: v => `każde ${v} wyleczone życia`, zal: () => 'każdą osobę przyjętą do załogi', moc: () => 'każdą działającą moc', kl: () => 'każdy Twój kolec' };
 const EFEKTY = {
   kr: [v => `Strać ${v} życia`],
   d: [(v, o) => o.kb || o.zs || o.nk && !(o.n > 1) ? o.nk ? `Zadaj ${v} za każdą kartę w turze` : `Zadaj ${v}${kogo(o)}` : `Zadaj ${v}${o.n > 1 ? ` × ${o.n}` : ''}${kogo(o)}${o.rs ? ' losowo' : ''}`],
@@ -72,6 +77,7 @@ const EFEKTY = {
   prz: [() => 'Przebija', 'Przebija: cios trafia prosto w życie, osłona wroga nic nie daje.'],
   px: [() => '×2 w rannego', 'Podwójne obrażenia, gdy wrogowi została najwyżej połowa życia.'],
   kb: [v => `+${v} za kartę przed nią`, 'Zagraj ją na koniec tury: rośnie z każdą wcześniejszą kartą.'],
+  za: [v => `+${v[1] < 1 ? 1 : v[1]} za ${ZA[v[0]](v[1] < 1 ? 1 / v[1] : 1)}`, 'Liczy się od początku walki, więc im później ją zagrasz, tym jest mocniejsza.'],
   rk2: [v => `+${v} za każdą kartę ${RODY[v[0]].d} w ręce`.replace(`+${v} `, `+${v[1]} `), 'Każdy cios rośnie z kartami tego rodu, które trzymasz w ręce.'],
   ro: [v => `+${v[1]} za każdą zagraną kartę ${RODY[v[0]].d}`, 'Rośnie przez całą walkę: liczą się karty tego rodu zagrane przed nią.'],
   zs: [v => `+1 za każde ${v} złota z tej walki`, 'Liczy się złoto, które karty dały Ci w tej walce.'],
@@ -99,8 +105,10 @@ const EFEKTY = {
   ogl: [(v, o) => o.all ? 'Ogłusz wszystkich' : 'Ogłusz wroga', 'Ogłuszony wróg traci następny ruch.'],
   si: [v => `Siła +${v}`, 'Siła zwiększa każdy cios do końca walki.'],
   kl: [v => `Kolce ${v}`, 'Kolce ranią wroga przy każdym jego ciosie, do końca walki.'],
+  six: [() => 'Podwój siłę'], klx: [() => 'Podwój kolce', 'Najpierw zbierz kolce, potem zagraj tę kartę.'],
   zal: [z => `Co turę: ${opisE(z, 1).toLowerCase()}`, 'Członek załogi zostaje do końca walki. Na pokładzie mieści się 3, czwarty zastępuje najstarszego.'],
   ofi: [() => 'Poświęć najstarszego z załogi', 'Schodzi z pokładu i od razu działa jego testament.'],
+  ofa: [() => 'Poświęć całą załogę', 'Wszyscy schodzą z pokładu i działa testament każdego z nich.'],
   zsi: [v => `Siła załogi +${v}`, 'Wzmacnia załogę, którą masz teraz na pokładzie.'],
   roz: [v => v > 1 ? 'Załoga działa ×2' : 'Załoga działa', 'Cała załoga działa natychmiast, a potem jeszcze raz na koniec tury.'],
   ro1: [() => 'Najnowszy z załogi działa od razu'],
@@ -122,7 +130,7 @@ const EFEKTY = {
   ec: [() => 'Echo', 'Echo: po zagraniu kopia wraca do ręki i możesz zagrać ją znowu w tej samej turze.'],
   zl: [v => `Złoto +${v}`], ex: [() => '', 'Działa raz na walkę.']
 };
-const HASLA = { start: 'Na początku walki', tura: 'Co turę', karta: 'Po każdej karcie', pada: 'Gdy wróg padnie', umiej: 'Po użyciu mocy klasy', zaciag: 'Gdy ktoś dołącza do załogi', krew: 'Gdy własna karta zabiera Ci życie', toast: 'Gdy zostawisz rum na potem', cios: 'Gdy wróg Cię zrani', bron: 'Po ciosie bronią', droga: 'Po karcie za 6 lub więcej', zero: 'Po karcie za 0', kombo: 'Gdy zadziała Kombo' };
+const HASLA = { start: 'Na początku walki', tura: 'Co turę', karta: 'Po każdej karcie', pada: 'Gdy wróg padnie', umiej: 'Po użyciu mocy klasy', zaciag: 'Gdy ktoś dołącza do załogi', krew: 'Gdy własna karta zabiera Ci życie', toast: 'Gdy zostawisz rum na potem', cios: 'Gdy wróg Cię zrani', bron: 'Po ciosie bronią', droga: 'Po karcie za 6 lub więcej', zero: 'Po karcie za 0', kombo: 'Gdy zadziała Kombo', noz: 'Po zagraniu Noża', schodzi: 'Gdy ktoś z załogi schodzi z pokładu', lecz: 'Gdy się leczysz' };
 const HASLO = h => h.startsWith('p:') ? `Pierwsza karta ${RODY[h.slice(2)].d} w turze` : h.startsWith('du:') ? h.split(':').slice(1).map(r => RODY[r].n).join(' i ') + ' w jednej turze' : h.startsWith('r:') ? `Po każdej karcie ${RODY[h.slice(2)].d}` : h.startsWith('co:') ? `Co ${h.slice(3)}. karta w turze` : HASLA[h];
 const opisE = (o, ciag) => Object.keys(EFEKTY).filter(k => o[k] !== undefined && o[k] !== 0).map(k => EFEKTY[k][0](o[k], o)).filter(Boolean).join(ciag ? ', ' : '<br>');
 /* liczby w zasadach: naP = dotyczy wrogow */
