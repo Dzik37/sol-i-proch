@@ -1,12 +1,12 @@
 /* Paleta: morska emalia. Granat, krem, koral, mosiądz; zieleń znaczy „można”. */
 :root{color-scheme:light;--ink:#23304a;--pan:#fff3da;--pan2:#f7e6c2;--ln:#12284a;--gr:#12284a;--gr2:#0b1a33;--kor:#dc3e2a;--kor2:#8f2113;--mos:#ffc238;--mos2:#c97a10;--zi:#268540;--zi2:#14532a;--go:linear-gradient(#ffd767,#ffb82a);--goi:#4a2408;--hud:#12284af2;--emalia:linear-gradient(#2c5894,#17335f 40%,#12284a);--kraw:linear-gradient(155deg,#ffeab0,#ffc238 30%,#b96d0e 62%,#f3b33c);--f:"Sansita",Georgia,serif;--d:"Sansita Swashed","Sansita",Georgia,serif}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;margin:0;overflow:hidden;background:#073f66;overscroll-behavior:none;touch-action:manipulation}
+html,body{height:100%;margin:0;overflow:hidden;background:#073f66;overscroll-behavior:none;touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}body{container-type:size;width:100%}
 body{font-family:var(--f);color:var(--ink);user-select:none;-webkit-user-select:none;display:grid;place-items:center}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 :focus-visible{outline:.8cqw solid #fff;outline-offset:.4cqw}
 h2,h3,p{margin:0}
-#st{position:relative;height:100%;width:min(100%,calc(100vh*.58));width:min(100%,calc(100dvh*.58));container-type:size;overflow:hidden;background:#0a6fa8;line-height:1.2}
+#st{position:relative;height:100%;width:min(100%,calc(100vh*.58));width:min(100%,58cqh);container-type:size;overflow:hidden;background:#0a6fa8;line-height:1.2}
 #ekran,#nad{position:absolute;inset:0;font-size:4.2cqw}#nad{pointer-events:none;z-index:50}#nad>*{pointer-events:auto}
 #ekran>*{position:absolute}
 .swiat{left:50%;top:50%;width:max(100cqw,46.16cqh);aspect-ratio:900/1950;transform:translate(-50%,-50%);background-size:100% 100%}
@@ -672,3 +672,16 @@ b{font-weight:800}button,.kar,.pil,.bar{-webkit-user-select:none;user-select:non
 
 .gk-fil+.btn.ml{min-height:44px}
 .tyt{display:block;font:700 max(11px,3.2cqw)/1.3 Sansita,sans-serif;color:#965400}
+
+/* rozwój kapitana */
+.cech>button{color:var(--ink);font-family:inherit}.cech small{display:block;font-size:max(11px,3.1cqw);line-height:1.2;color:#565c70}.cech>button:active{transform:scale(.97)}
+.roz{background:#fffaf0;border-radius:3.8cqw;padding:2.8cqw 3.4cqw 2.6cqw;margin-top:2.6cqw;box-shadow:inset 0 0 0 .35cqw #e3cfa0,inset 0 -.9cqw 0 #ecd9b0}.roz.ma{background:#e9f7dd;box-shadow:inset 0 0 0 .6cqw #3fa552,inset 0 -.9cqw 0 #bfe0b0}
+.roz-g{display:flex;gap:2.6cqw;align-items:flex-start;line-height:1.28}.roz-g>svg.i{width:8.4cqw;height:8.4cqw;flex:none;margin:.4cqw 0 0}.roz-g b{display:flex;flex-wrap:wrap;align-items:center;gap:0 2cqw;font:800 5.2cqw/1.2 var(--d);color:#12284a}.roz-g i{font:700 max(11px,2.9cqw)/1 var(--f);background:#1f7438;color:#fff;border-radius:4cqw;padding:1.1cqw 2cqw}
+.roz-p{display:flex;justify-content:space-between;align-items:baseline;gap:3cqw;margin:2cqw 0 1.4cqw;padding:1.6cqw 2.6cqw;border-radius:2.6cqw;background:#12284a;color:#fff3da;line-height:1.2}.roz-p b{font-size:max(15px,4.8cqw);white-space:nowrap}.roz-p s{text-decoration:none;opacity:.7}.roz-p em{font-style:normal;color:#8df08a;font-size:1.2em}
+.roz small{display:block;font-size:max(12px,3.3cqw);line-height:1.32}.roz-k{display:flex;align-items:center;gap:2.4cqw;margin-top:1.4cqw}.roz-k>span{flex:1}.ark .roz-k .btn{min-width:13cqw;min-height:44px;font-size:max(20px,7cqw);line-height:1;padding-inline:0}
+/* przeglądarka w telefonie: paski zabierają wysokość, więc karty maleją, a przycisk zostaje na dole */
+.mul{padding:calc(4cqw + env(safe-area-inset-top,0px)) 4cqw calc(4cqw + env(safe-area-inset-bottom,0px))}.mul>*{flex:none}
+.mul-k{--mw:min(27cqw,(100cqh - 72cqw)/3.4)}.mul-k:has(>:nth-child(7)){--mw:min(27cqw,(100cqh - 82cqw)/5)}.mul-k .mul-x,.mul-k .mul-x .kar{width:var(--mw)}
+.mul>.mul-k{flex:0 1 auto;min-height:0;width:100%;max-width:92cqw;overflow-y:auto;overscroll-behavior:contain;padding:1cqw 0 3cqw;margin-bottom:0}
+@container (min-aspect-ratio:52/100){.mul-k:has(>:nth-child(7)){--mw:21cqw;gap:5cqw 2.2cqw}}
+.logk input{font-size:max(16px,4.6cqw)}

@@ -19,6 +19,10 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>
 </head>
 <body>
+<script>/* wysokość ekranu naprawdę widoczna między paskami przeglądarki; klawiatura jej nie zmienia */
+(() => { const V = window.visualViewport, H = document.documentElement; let o = 0;
+  const mierz = () => { const a = document.activeElement; if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return; if (V && Math.abs(V.scale - 1) > .02) return; const h = Math.floor(Math.min(innerHeight, V ? V.height : innerHeight)); if (h < 200 || h === o) return; o = h; H.style.height = h + 'px'; scrollTo(0, 0); };
+  mierz(); addEventListener('resize', mierz); addEventListener('orientationchange', () => setTimeout(mierz, 350)); addEventListener('pageshow', mierz); addEventListener('focusout', () => setTimeout(mierz, 350)); V && V.addEventListener('resize', mierz); })();</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <symbol id="g" viewBox="0 0 24 24"><image href="img/i_zl.webp" width="24" height="24"/></symbol>
 <symbol id="d" viewBox="0 0 24 24"><image href="img/i_dr.webp" width="24" height="24"/></symbol>
